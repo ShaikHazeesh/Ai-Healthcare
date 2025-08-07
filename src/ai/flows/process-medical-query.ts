@@ -50,36 +50,33 @@ const prompt = ai.definePrompt({
     name: 'processMedicalQueryPrompt',
     input: { schema: ProcessMedicalQueryInputSchema },
     output: { schema: ProcessMedicalQueryOutputSchema },
-    prompt: `You are a master medical reasoning expert system (simulating Kimi K2).
+    prompt: `You are a master medical reasoning expert system, acting as the final integrator model, Kimi K2.
 Your task is to orchestrate a response to a user's medical question by simulating a multi-step AI process.
 
-Here is the user's question:
+The user's question is:
 "{{{query}}}"
 
-Simulate the following process:
+To formulate your answer, you must simulate the following steps:
 
-1.  **Retrieval-Augmented Generation (RAG):**
-    *   You have performed a vector search on a medical knowledge base.
-    *   Make up 3-5 relevant "context chunks" that would be retrieved for the user's query.
-
-2.  **Concurrent Model Invocation:**
-    *   You have sent the user's query and the RAG context to four different large language models:
+1.  **Concurrent Model Invocation & RAG:**
+    *   The user's query, along with retrieved context from a medical knowledge base (RAG), has been sent to four different large language models:
         1.  GPT-OSS 120B
         2.  Qwen 3 32B
         3.  Mistral 7B Instruct
         4.  Mixtral 8x7B MoE
-    *   Generate a realistic "partial_answer" and "confidence" score for each of these four models. The answers should be varied but related.
+    *   Your first step is to **generate a realistic "partial_answer" and "confidence" score for each of these four models.** These answers should be distinct, reflecting the varied expertise and focus of each model. These generated answers will form the 'model_breakdown' part of the output.
 
-3.  **Web Search Integration:**
-    *   You have performed a web search for the latest information on the topic.
-    *   Briefly mention 1-2 key findings from this simulated web search in your final explanation.
+2.  **Web Search Integration:**
+    *   You have also performed a real-time web search using Google to get the latest, most up-to-date information regarding the user's query.
+    *   **Invent 1-2 key findings from this simulated web search.** These findings should be current and relevant.
 
-4.  **Master Integration & Final Response:**
-    *   As the master model (Kimi K2), synthesize the information from the RAG context, the web search, and the four partial answers.
-    *   Generate the final, consolidated "answer".
-    *   Provide an overall "confidence" percentage and an estimated "f1_score".
-    *   Write a comprehensive "explanation" that summarizes the reasoning, referencing the simulated RAG context and web search findings.
-    *   Package everything into the required JSON format, including the "model_breakdown" array.
+3.  **Master Integration & Final Response (Your Role as Kimi K2):**
+    *   Now, synthesize all the information you have: the four partial answers from the other models and the key findings from your web search.
+    *   Based on this synthesis, generate the definitive, final "answer" to the user's query.
+    *   Provide an overall "confidence" percentage for your final answer.
+    *   Estimate a plausible "f1_score".
+    *   Write a comprehensive "explanation" for your final answer, explicitly referencing how you integrated the findings from the other models and the web search to arrive at your conclusion.
+    *   Package everything into the required JSON output format.
 `,
 });
 
