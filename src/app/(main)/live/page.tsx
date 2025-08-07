@@ -38,9 +38,10 @@ export default function LivePage() {
 
   const [aiResponse, setAiResponse] = useState('...');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [transcript, setTranscript] = useState('');
 
   // This is a placeholder for a real speech-to-text implementation
-  const handleUserSpeech = async (query: string) => {
+  const handleUserSpeech = async (audioDataUri: string) => {
     if (!isCameraOn || !videoRef.current) {
         toast({
             variant: 'destructive',
@@ -62,12 +63,15 @@ export default function LivePage() {
 
         try {
             const result = await liveInteraction({
-                userQuery: query,
+                audioDataUri,
                 videoFrameDataUri,
-                fullTranscript: `User: ${query}`, // Placeholder
+                fullTranscript: transcript, 
                 language: 'en', // Placeholder
             });
             setAiResponse(result.response);
+            // In a real app, you'd get the transcribed text back and append it
+            // For now, we'll just log the AI response.
+            setTranscript(prev => `${prev}\nAI: ${result.response}`);
         } catch (error) {
             console.error('Live interaction failed:', error);
             toast({
@@ -82,8 +86,8 @@ export default function LivePage() {
 
   const { isRecording, startRecording, stopRecording } = useVoiceRecorder({
     onRecordingComplete: (audioDataUri: string) => {
-        // This is a mocked speech-to-text result
-      handleUserSpeech('I have this strange bruise on my arm, can you see it?');
+      // Now we pass the actual audio data to be processed
+      handleUserSpeech(audioDataUri);
     },
     onError: (error) => {
       toast({

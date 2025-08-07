@@ -13,17 +13,16 @@ import { z } from 'genkit';
 import { translateMessage } from './translate-message';
 
 const LiveInteractionInputSchema = z.object({
-    audioDataUri: z.string().optional().describe('A chunk of audio data from the user\'s microphone.'),
-    videoFrameDataUri: z.string().optional().describe('A single video frame from the user\'s camera.'),
+    audioDataUri: z.string().optional().describe("A chunk of audio data from the user's microphone as a data URI."),
+    videoFrameDataUri: z.string().optional().describe("A single video frame from the user's camera."),
     fullTranscript: z.string().describe('The full transcript of the conversation so far.'),
     language: z.string().describe('The target language for the response.'),
-    userQuery: z.string().describe('The specific query from the user based on their speech.')
 });
 export type LiveInteractionInput = z.infer<typeof LiveInteractionInputSchema>;
 
 
 const LiveInteractionOutputSchema = z.object({
-    response: z.string().describe('The AI\'s response to the user.'),
+    response: z.string().describe("The AI's response to the user."),
 });
 export type LiveInteractionOutput = z.infer<typeof LiveInteractionOutputSchema>;
 
@@ -42,12 +41,13 @@ const prompt = ai.definePrompt({
     Here is the context of the conversation so far:
     Full Transcript: {{{fullTranscript}}}
     
-    The user is currently saying: "{{userQuery}}"
+    The user is currently speaking to you. Here is their audio:
+    User's Speech: {{media url=audioDataUri}}
 
     They have also provided a video frame for visual context.
     Video Frame: {{media url=videoFrameDataUri}}
 
-    Your task is to provide a helpful, concise, and conversational response to the user's latest query. If you see something in the video frame, comment on it naturally. For example, if you see a bruise, you could say, "I can see the bruise on your arm, can you tell me what happened?".
+    Your task is to listen to the user, look at the video frame, and provide a helpful, concise, and conversational response. If you see something relevant in the video frame (like a bruise they are pointing to), comment on it naturally. For example: "I can see the bruise on your arm, can you tell me what happened?".
     
     Keep your answers short and to the point, as this is a real-time conversation.
     `,
@@ -61,9 +61,9 @@ const liveInteractionFlow = ai.defineFlow(
         outputSchema: LiveInteractionOutputSchema,
     },
     async (input) => {
-        // In a real implementation, we would use a streaming speech-to-text model here.
-        // For this demo, we'll assume the client provides a query.
-
+        if (!input.audioDataUri) {
+             return { response: "I didn't hear anything. Please try speaking again." };
+        }
         if (!input.videoFrameDataUri) {
             return { response: "I can't see you. Please enable your camera for a better experience." };
         }
