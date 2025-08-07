@@ -5,7 +5,7 @@ import React, { useRef, useState, useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '../ui/skeleton';
@@ -193,19 +193,15 @@ export function ChatView() {
 
   return (
     <>
-    <div className="grid h-[calc(100vh-6rem)] w-full grid-rows-[1fr_auto]">
-      <Card className="h-full flex flex-col">
-        <CardHeader>
-            <CardTitle className="font-headline">Chat</CardTitle>
-            <CardDescription>Interact with your AI health assistant.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex-1 overflow-hidden p-0">
+      <div className="flex flex-col h-[calc(100vh-6rem)]">
+        <div className="flex-1 overflow-hidden">
           <ScrollArea className="h-full" ref={scrollAreaRef}>
-            <div className="space-y-6 p-6">
+            <div className="space-y-6 p-4 sm:p-6 max-w-4xl mx-auto">
               {messages.map((message) => (
                 <div
                   key={message.id}
-                  className={cn('flex items-start gap-4', 
+                  className={cn(
+                    'flex items-start gap-4',
                     message.role === 'user' ? 'justify-end' : '',
                     message.role === 'system' ? 'justify-center' : ''
                   )}
@@ -215,11 +211,13 @@ export function ChatView() {
                       <AvatarFallback>AI</AvatarFallback>
                     </Avatar>
                   )}
-                   <div
-                    className={cn('max-w-2xl rounded-lg px-4 py-3',
+                  <div
+                    className={cn(
+                      'max-w-2xl rounded-lg px-4 py-3 shadow-sm',
                       message.role === 'user' && 'bg-primary text-primary-foreground',
-                      message.role === 'assistant' && 'bg-muted',
-                      message.role === 'system' && 'bg-destructive/10 text-destructive-foreground border border-destructive/20 text-center text-sm'
+                      message.role === 'assistant' && 'bg-card border',
+                      message.role === 'system' &&
+                        'bg-destructive/10 text-destructive-foreground border border-destructive/20 text-center text-sm'
                     )}
                   >
                     <p className="whitespace-pre-wrap">{message.content}</p>
@@ -230,7 +228,7 @@ export function ChatView() {
                         className="mt-2 max-h-48 w-auto rounded-lg"
                       />
                     )}
-                     {message.analysis && renderAnalysis(message.analysis)}
+                    {message.analysis && renderAnalysis(message.analysis)}
                   </div>
                   {message.role === 'user' && (
                     <Avatar className="h-8 w-8 border">
@@ -239,68 +237,82 @@ export function ChatView() {
                   )}
                 </div>
               ))}
-               {isLoading && (
-                 <div className="flex items-start gap-4">
-                    <Avatar className="h-8 w-8 border">
-                        <AvatarFallback>AI</AvatarFallback>
-                    </Avatar>
-                    <div className="max-w-md rounded-lg px-4 py-3 bg-muted w-full space-y-2">
-                        <Skeleton className="h-4 w-1/4" />
-                        <Skeleton className="h-4 w-full" />
-                    </div>
+              {isLoading && (
+                <div className="flex items-start gap-4">
+                  <Avatar className="h-8 w-8 border">
+                    <AvatarFallback>AI</AvatarFallback>
+                  </Avatar>
+                  <div className="max-w-md rounded-lg px-4 py-3 bg-muted w-full space-y-2">
+                    <Skeleton className="h-4 w-1/4" />
+                    <Skeleton className="h-4 w-full" />
+                  </div>
                 </div>
               )}
             </div>
           </ScrollArea>
-        </CardContent>
-      </Card>
-      <div className="mt-4">
-        <form onSubmit={handleSendMessage} className="relative">
-          <Textarea
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Type your message or use the microphone..."
-            className="min-h-[4rem] resize-none pr-32"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                handleSendMessage(e);
-              }
-            }}
-            disabled={isLoading || isRecording}
-          />
-          <div className="absolute right-2 top-1/2 -translate-y-1/2 flex gap-1">
-            <Button type="button" size="icon" variant="ghost" onClick={() => fileInputRef.current?.click()} disabled={isLoading || isRecording}>
-              <Paperclip className="h-5 w-5" />
-            </Button>
-            <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
-             <Button type="button" size="icon" variant={isRecording ? 'destructive' : 'ghost'} onClick={isRecording ? stopRecording : startRecording} disabled={isLoading}>
-              {isRecording ? <MicOff className="h-5 w-5 animate-pulse" /> : <Mic className="h-5 w-5" />}
-            </Button>
-            <Button type="submit" size="icon" disabled={isLoading || isRecording || !input.trim()}>
-              <SendHorizontal className="h-5 w-5" />
-            </Button>
+        </div>
+
+        <div className="p-4 sm:p-6 border-t bg-background">
+          <div className="max-w-4xl mx-auto">
+            <form onSubmit={handleSendMessage} className="relative">
+              <Textarea
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Type your message or use the microphone..."
+                className="min-h-[4rem] resize-none pr-32 bg-card border shadow-sm"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    handleSendMessage(e);
+                  }
+                }}
+                disabled={isLoading || isRecording}
+              />
+              <div className="absolute right-2 top-1/2 -translate-y-1/2 flex gap-1">
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isLoading || isRecording}
+                >
+                  <Paperclip className="h-5 w-5" />
+                </Button>
+                <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
+                <Button
+                  type="button"
+                  size="icon"
+                  variant={isRecording ? 'destructive' : 'ghost'}
+                  onClick={isRecording ? stopRecording : startRecording}
+                  disabled={isLoading}
+                >
+                  {isRecording ? <MicOff className="h-5 w-5 animate-pulse" /> : <Mic className="h-5 w-5" />}
+                </Button>
+                <Button type="submit" size="icon" disabled={isLoading || isRecording || !input.trim()}>
+                  <SendHorizontal className="h-5 w-5" />
+                </Button>
+              </div>
+            </form>
           </div>
-        </form>
+        </div>
       </div>
-    </div>
-    <AlertDialog open={isUrgencyAlertOpen} onOpenChange={setIsUrgencyAlertOpen}>
+      <AlertDialog open={isUrgencyAlertOpen} onOpenChange={setIsUrgencyAlertOpen}>
         <AlertDialogContent>
-            <AlertDialogHeader>
-                <AlertDialogTitle className="flex items-center gap-2">
-                    <AlertTriangle className="text-destructive"/> Emergency Detected?
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                    Our AI detected a high level of urgency in your voice. Are you in an emergency situation? If so, we can help you contact emergency services.
-                </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-                <AlertDialogCancel>I'm OK</AlertDialogCancel>
-                <AlertDialogAction onClick={() => alert('Emergency services contacted! This is a demo.')}>
-                    Yes, I Need Help
-                </AlertDialogAction>
-            </AlertDialogFooter>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="text-destructive" /> Emergency Detected?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Our AI detected a high level of urgency in your voice. Are you in an emergency situation? If so, we can help you contact emergency services.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>I'm OK</AlertDialogCancel>
+            <AlertDialogAction onClick={() => alert('Emergency services contacted! This is a demo.')}>
+              Yes, I Need Help
+            </AlertDialogAction>
+          </AlertDialogFooter>
         </AlertDialogContent>
-    </AlertDialog>
+      </AlertDialog>
     </>
   );
 }
