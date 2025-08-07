@@ -1,7 +1,7 @@
 'use server';
 
 /**
- * @fileOverview A flow to compare responses from multiple AI models for a given query.
+ * @fileOverview A flow to compare responses from multiple AI models from Groq for a given query.
  * 
  * - compareModels - A function that takes a query and returns responses from four different models.
  * - CompareModelsInput - The input type for the compareModels function.
@@ -10,6 +10,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+import Groq from 'groq-sdk';
 
 const CompareModelsInputSchema = z.object({
   query: z.string().describe("The user's query to be sent to the models."),
@@ -26,56 +27,64 @@ const CompareModelsOutputSchema = z.object({
 });
 export type CompareModelsOutput = z.infer<typeof CompareModelsOutputSchema>;
 
-// Mocked Tool for GPT-OSS 120B
-const callGptOss = ai.defineTool(
+const groq = new Groq({
+    apiKey: process.env.GROQ_API_KEY,
+});
+
+async function queryGroq(model: string, query: string): Promise<string> {
+    if (!process.env.GROQ_API_KEY) {
+        return `Error: GROQ_API_KEY is not configured for model ${model}.`;
+    }
+    try {
+        const chatCompletion = await groq.chat.completions.create({
+            messages: [{ role: 'user', content: query }],
+            model,
+        });
+        return chatCompletion.choices[0]?.message?.content || 'No response from model.';
+    } catch (error: any) {
+        console.error(`Error querying ${model} from Groq:`, error);
+        return `Error: Could not get a response from ${model}. ${error.message || ''}`;
+    }
+}
+
+const callLlama3_70b = ai.defineTool(
   {
-    name: 'callGptOssForComparison',
-    description: 'Queries the GPT-OSS 120B model for its opinion.',
+    name: 'callLlama3_70b',
+    description: 'Queries the Llama 3 70b model on Groq.',
     inputSchema: CompareModelsInputSchema,
     outputSchema: z.string(),
   },
-  async ({ query }) => {
-    return `GPT-OSS 120B Response: Based on its extensive training, GPT-OSS provides a detailed analysis of '${query}', focusing on primary symptoms and potential diagnoses. It tends to be very thorough.`;
-  }
+  async ({ query }) => queryGroq('llama3-70b-8192', query)
 );
 
-// Mocked Tool for Qwen 3 32B
-const callQwen3 = ai.defineTool(
+const callLlama3_8b = ai.defineTool(
   {
-    name: 'callQwen3ForComparison',
-    description: 'Queries the Qwen 3 32B model for its opinion.',
+    name: 'callLlama3_8b',
+    description: 'Queries the Llama 3 8b model on Groq.',
     inputSchema: CompareModelsInputSchema,
     outputSchema: z.string(),
   },
-  async ({ query }) => {
-    return `Qwen 3 32B Response: The Qwen 3 model offers a balanced perspective on '${query}', considering both common and rare conditions. It's known for providing nuanced answers.`;
-  }
+  async ({ query }) => queryGroq('llama3-8b-8192', query)
 );
 
-// Mocked Tool for Mistral 7B Instruct
-const callMistral7b = ai.defineTool(
-  {
-    name: 'callMistral7bForComparison',
-    description: 'Queries the Mistral 7B Instruct model for its opinion.',
-    inputSchema: CompareModelsInputSchema,
-    outputSchema: z.string(),
-  },
-  async ({ query }) => {
-    return `Mistral 7B Instruct Response: Mistral 7B provides a concise and instruction-focused answer regarding '${query}', often suggesting direct next steps or actions.`;
-  }
-);
-
-// Mocked Tool for Mixtral 8x7B MoE
 const callMixtral8x7b = ai.defineTool(
   {
-    name: 'callMixtral8x7bForComparison',
-    description: 'Queries the Mixtral 8x7B MoE model for its opinion.',
+    name: 'callMixtral8x7b',
+    description: 'Queries the Mixtral 8x7B Instruct model on Groq.',
     inputSchema: CompareModelsInputSchema,
     outputSchema: z.string(),
   },
-  async ({ query }) => {
-    return `Mixtral 8x7B MoE Response: The Mixture of Experts model provides a multi-faceted view on '${query}', often highlighting different, sometimes conflicting, aspects of the topic.`;
-  }
+  async ({ query }) => queryGroq('mixtral-8x7b-32768', query)
+);
+
+const callGemma7b = ai.defineTool(
+  {
+    name: 'callGemma7b',
+    description: 'Queries the Gemma 7b IT model on Groq.',
+    inputSchema: CompareModelsInputSchema,
+    outputSchema: z.string(),
+  },
+  async ({ query }) => queryGroq('gemma-7b-it', query)
 );
 
 export async function compareModels(
@@ -88,7 +97,7 @@ const comparisonPrompt = ai.definePrompt({
     name: 'compareModelsPrompt',
     input: { schema: CompareModelsInputSchema },
     output: { schema: CompareModelsOutputSchema },
-    tools: [callGptOss, callQwen3, callMistral7b, callMixtral8x7b],
+    tools: [callLlama3_70b, callLlama3_8b, callMixtral8x7b, callGemma7b],
     prompt: `You are a model orchestrator. For the user's query, you MUST call all four of the available model tools concurrently to get their responses.
     
 The user's query is: "{{query}}"
@@ -108,14 +117,34 @@ const compareModelsFlow = ai.defineFlow(
     const toolRequests = llmResponse.toolRequests();
 
     if (!toolRequests || toolRequests.length < 4) {
+      // Sometimes the LLM doesn't call the tools and just returns text.
+      // We'll check for that case and try to parse it.
+      const llmText = llmResponse.text();
+      if (llmText) {
+          try {
+              // A fallback if the LLM returns a JSON string instead of calling tools
+              const parsed = JSON.parse(llmText);
+              if (parsed.responses) {
+                  return parsed;
+              }
+          } catch (e) {
+             throw new Error('LLM did not call tools and response was not valid JSON.');
+          }
+      }
       throw new Error('LLM did not request all four model tools.');
     }
     
     const toolResponses = await Promise.all(
         toolRequests.map(async (toolRequest) => {
             const toolResponse = await toolRequest.call();
+            const modelMapping: { [key: string]: string } = {
+                'callLlama3_70b': 'Llama 3 70b',
+                'callLlama3_8b': 'Llama 3 8b',
+                'callMixtral8x7b': 'Mixtral 8x7B',
+                'callGemma7b': 'Gemma 7b',
+            }
             return {
-                modelName: toolRequest.tool?.name.replace('ForComparison','').replace('call', '') || 'Unknown',
+                modelName: modelMapping[toolRequest.tool?.name || ''] || 'Unknown',
                 response: toolResponse as string,
             };
         })
