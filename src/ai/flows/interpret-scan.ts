@@ -8,8 +8,7 @@
  * - InterpretScanOutput - The return type for the interpretScan function.
  */
 
-import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
+import { z } from 'zod';
 import axios from 'axios';
 
 const InterpretScanInputSchema = z.object({
@@ -28,44 +27,15 @@ const InterpretScanOutputSchema = z.object({
 });
 export type InterpretScanOutput = z.infer<typeof InterpretScanOutputSchema>;
 
-export async function interpretScan(
-  input: InterpretScanInput
-): Promise<InterpretScanOutput> {
-  return interpretScanFlow(input);
-}
-
-const interpretScanPrompt = ai.definePrompt({
-  name: 'interpretScanPrompt',
-  input: { schema: InterpretScanInputSchema },
-  output: { schema: InterpretScanOutputSchema },
-  prompt: `You are an expert radiologist. Analyze the following medical scan and provide a detailed interpretation.
-
-Scan: {{media url=scanDataUri}}`,
-});
-
-const interpretScanFlow = ai.defineFlow(
-  {
-    name: 'interpretScanFlow',
-    inputSchema: InterpretScanInputSchema,
-    outputSchema: InterpretScanOutputSchema,
-  },
-  async input => {
-    const { output } = await interpretScanPrompt(input);
-    return output!;
-  }
-);
-
-
-/*
-// NOTE: The Hugging Face implementation is temporarily disabled due to an authentication error.
-// It can be restored once a valid 'write' token is provided.
-
 const HUGGINGFACE_MODEL_URL =
   'https://api-inference.huggingface.co/models/bm-k/biomedclip-vit-base-patch16';
 
 // Helper function to convert Data URI to raw binary
 function dataUriToBuffer(dataUri: string): Buffer {
   const base64 = dataUri.split(',')[1];
+  if (!base64) {
+    throw new Error('Invalid Data URI format');
+  }
   return Buffer.from(base64, 'base64');
 }
 
@@ -126,4 +96,3 @@ export async function interpretScan(
     );
   }
 }
-*/
