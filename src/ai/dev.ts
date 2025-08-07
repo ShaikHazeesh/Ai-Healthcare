@@ -8,3 +8,4 @@ import '@/ai/flows/interpret-scan.ts';
 import '@/ai/flows/translate-message.ts';
 import '@/ai/flows/process-medical-query.ts';
 import '@/ai/flows/compare-models.ts';
+import '@/ai/flows/live-interaction.ts';

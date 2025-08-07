@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   MessageCircle,
   PanelLeft,
+  Radio,
   Scan,
   Settings,
   Upload,
@@ -22,6 +23,7 @@ import { EmergencyButton } from './emergency-button';
 
 const navLinks = [
   { href: '/chat', icon: MessageCircle, label: 'Chat' },
+  { href: '/live', icon: Radio, label: 'Live' },
   { href: '/comparison', icon: Users, label: 'Comparison' },
   { href: '/uploads', icon: Upload, label: 'Uploads' },
   { href: '/scans', icon: Scan, label: 'Scans' },
@@ -32,7 +34,7 @@ const navLinks = [
 export function MainHeader() {
   const pathname = usePathname();
 
-  if (pathname === '/chat') {
+  if (pathname === '/chat' || pathname === '/live') {
     return null;
   }
 

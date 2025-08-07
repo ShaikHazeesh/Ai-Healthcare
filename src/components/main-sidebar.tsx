@@ -4,6 +4,7 @@ import {
   HeartPulse,
   LayoutDashboard,
   MessageCircle,
+  Radio,
   Scan,
   Settings,
   Upload,
@@ -23,6 +24,7 @@ import { cn } from '@/lib/utils';
 
 const navLinks = [
   { href: '/chat', icon: MessageCircle, label: 'Chat' },
+  { href: '/live', icon: Radio, label: 'Live' },
   { href: '/comparison', icon: Users, label: 'Comparison' },
   { href: '/uploads', icon: Upload, label: 'Uploads' },
   { href: '/scans', icon: Scan, label: 'Scans' },
@@ -34,7 +36,7 @@ export function MainSidebar() {
 
   return (
     <aside className="fixed inset-y-0 left-0 z-10 hidden w-14 flex-col border-r bg-background sm:flex">
-      <TooltipProvider>
+      
         <nav className="flex flex-col items-center gap-4 px-2 sm:py-5">
           <Link
             href="/chat"
@@ -81,7 +83,7 @@ export function MainSidebar() {
             <TooltipContent side="right">Settings</TooltipContent>
           </Tooltip>
         </nav>
-      </TooltipProvider>
+      
     </aside>
   );
 }
