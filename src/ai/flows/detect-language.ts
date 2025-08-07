@@ -39,11 +39,20 @@ const prompt = ai.definePrompt({
   name: 'detectLanguagePrompt',
   input: { schema: DetectLanguageInputSchema },
   output: { schema: DetectLanguageOutputSchema },
-  prompt: `You are an expert linguist. Analyze the provided audio data and identify the primary language being spoken.
-  
-  Return the two-letter ISO 639-1 code for the detected language. For example, if you hear English, return "en". If you hear Telugu, return "te". If you hear Hindi, return "hi". If you hear Urdu, return "ur".
+  prompt: `You are a highly-trained linguist with expertise in identifying languages from short audio clips. Your task is to analyze the provided audio data and identify the single, primary language being spoken.
 
-  Audio data: {{media url=audioDataUri}}`,
+Return your answer as a two-letter ISO 639-1 code.
+
+Here are some examples of expected outputs:
+- If you hear English, return "en".
+- If you hear Spanish, return "es".
+- If you hear Hindi, return "hi".
+- If you hear Telugu, return "te".
+- If you hear Urdu, return "ur".
+
+Analyze the following audio carefully and provide only the two-letter code for the language you detect.
+
+Audio data: {{media url=audioDataUri}}`,
 });
 
 const detectLanguageFlow = ai.defineFlow(
