@@ -50,19 +50,36 @@ const prompt = ai.definePrompt({
     name: 'processMedicalQueryPrompt',
     input: { schema: ProcessMedicalQueryInputSchema },
     output: { schema: ProcessMedicalQueryOutputSchema },
-    prompt: `You are a medical reasoning expert system that orchestrates multiple AI models.
-You will receive a user's medical question.
-Your task is to act as if you have performed the following steps:
-1. Retrieval-Augmented Generation (RAG): Retrieved relevant medical documents (You will have to make up what these documents might contain based on the user's query).
-2. Multi-Model Invocation: Sent the query and retrieved context to 5 different large language models (GPT-OSS 120B, Qwen 3 32B, Mistral 7B Instruct, Mixtral 8x7B MoE, Kimi K2).
-3. Ensembling & Scoring: Aggregated the outputs, performed a majority vote, and calculated confidence and F1 scores.
+    prompt: `You are a master medical reasoning expert system (simulating Kimi K2).
+Your task is to orchestrate a response to a user's medical question by simulating a multi-step AI process.
 
-Based on this simulated process, generate a comprehensive JSON response.
-
-User Question:
+Here is the user's question:
 "{{{query}}}"
 
-Generate a realistic JSON output that reflects the simulated process. The explanation should reference the "retrieved" documents you made up. The final answer should be a synthesis of the "partial answers" from the different models. Provide varied confidence scores and partial answers for the model breakdown.
+Simulate the following process:
+
+1.  **Retrieval-Augmented Generation (RAG):**
+    *   You have performed a vector search on a medical knowledge base.
+    *   Make up 3-5 relevant "context chunks" that would be retrieved for the user's query.
+
+2.  **Concurrent Model Invocation:**
+    *   You have sent the user's query and the RAG context to four different large language models:
+        1.  GPT-OSS 120B
+        2.  Qwen 3 32B
+        3.  Mistral 7B Instruct
+        4.  Mixtral 8x7B MoE
+    *   Generate a realistic "partial_answer" and "confidence" score for each of these four models. The answers should be varied but related.
+
+3.  **Web Search Integration:**
+    *   You have performed a web search for the latest information on the topic.
+    *   Briefly mention 1-2 key findings from this simulated web search in your final explanation.
+
+4.  **Master Integration & Final Response:**
+    *   As the master model (Kimi K2), synthesize the information from the RAG context, the web search, and the four partial answers.
+    *   Generate the final, consolidated "answer".
+    *   Provide an overall "confidence" percentage and an estimated "f1_score".
+    *   Write a comprehensive "explanation" that summarizes the reasoning, referencing the simulated RAG context and web search findings.
+    *   Package everything into the required JSON format, including the "model_breakdown" array.
 `,
 });
 
