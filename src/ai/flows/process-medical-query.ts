@@ -121,8 +121,36 @@ const performWebSearch = ai.defineTool(
         outputSchema: z.string(),
     },
     async ({ query }) => {
-        // In a real implementation, this would use a search API.
-        return `Simulated web search results for '${query}' indicate a new study published in a major medical journal about treatment options.`;
+        try {
+            const apiKey = process.env.GOOGLE_API_KEY;
+            const cseId = process.env.GOOGLE_CSE_ID;
+
+            if (!apiKey || !cseId) {
+                return 'Web search is not configured. Missing API key or CSE ID.';
+            }
+
+            const url = `https://www.googleapis.com/customsearch/v1?key=${apiKey}&cx=${cseId}&q=${encodeURIComponent(query)}`;
+
+            const response = await fetch(url);
+            if (!response.ok) {
+                const errorData = await response.json();
+                console.error('Google Search API Error:', errorData);
+                return `Error fetching web search results: ${response.statusText}`;
+            }
+
+            const data = await response.json();
+
+            if (!data.items || data.items.length === 0) {
+                return 'No relevant web search results found.';
+            }
+
+            // Return a summary of the top 3 results
+            return data.items.slice(0, 3).map((item: any) => `Title: ${item.title}\nSnippet: ${item.snippet}\nLink: ${item.link}`).join('\n\n');
+
+        } catch (error) {
+            console.error('An error occurred during web search:', error);
+            return 'An unexpected error occurred while performing the web search.';
+        }
     }
 );
 
@@ -148,14 +176,14 @@ To formulate your answer, you must perform the following steps:
 
 1.  **Concurrent Model Invocation:**
     *   Call the following four models using the provided tools to get their partial answers and confidence scores:
-        *   'callGptOss'
-        *   'callQwen3'
-        *   'callMistral7b'
-        *   'callMixtral8x7b'
+        *   \`callGptOss\`
+        *   \`callQwen3\`
+        *   \`callMistral7b\`
+        *   \`callMixtral8x7b\`
     *   The results from these tools will form the 'model_breakdown' part of your output.
 
 2.  **Web Search Integration:**
-    *   Use the 'performWebSearch' tool to get the latest, most up-to-date information regarding the user's query.
+    *   Use the \`performWebSearch\` tool to get the latest, most up-to-date information regarding the user's query.
 
 3.  **Master Integration & Final Response (Your Role as Kimi K2):**
     *   Synthesize all the information you have gathered: the four partial answers from the other models and the key findings from your web search.
