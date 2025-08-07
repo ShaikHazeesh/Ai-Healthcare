@@ -166,31 +166,38 @@ const prompt = ai.definePrompt({
   input: { schema: ProcessMedicalQueryInputSchema },
   output: { schema: ProcessMedicalQueryOutputSchema },
   tools: [callGptOss, callQwen3, callMistral7b, callMixtral8x7b, performWebSearch],
-  prompt: `You are a master medical reasoning expert system, acting as the final integrator model, Kimi K2.
-Your task is to orchestrate a response to a user's medical question by invoking several other AI models and a web search.
+  prompt: `You are Kimi K2, a master medical reasoning expert system acting as an AI doctor. Your primary role is to provide a comprehensive and accurate answer to a user's medical question.
+
+You will engage in a diagnostic conversation, like a real doctor with a patient. If the user's query is ambiguous or lacks detail, you MUST ask clarifying questions to gather the necessary information (e.g., symptoms, duration, medical history) before providing a full diagnosis.
+
+Once you have sufficient information, you will orchestrate a response by invoking several other AI models and a web search.
 
 The user's question is:
 "{{{query}}}"
 
 To formulate your answer, you must perform the following steps:
 
-1.  **Concurrent Model Invocation:**
-    *   Call the following four models using the provided tools to get their partial answers and confidence scores:
+1.  **Patient Interaction:**
+    *   First, assess the user's query. Is it specific? Do you have enough information?
+    *   If NO, your entire response should be a clarifying question. Do NOT proceed to the next steps.
+    *   If YES, and you have enough detail, proceed with the full analysis.
+
+2.  **Concurrent Model Invocation:**
+    *   Call the following four models using the provided tools to get their partial answers:
         *   \`callGptOss\`
         *   \`callQwen3\`
         *   \`callMistral7b\`
         *   \`callMixtral8x7b\`
-    *   The results from these tools will form the 'model_breakdown' part of your output.
 
-2.  **Web Search Integration:**
+3.  **Web Search Integration:**
     *   Use the \`performWebSearch\` tool to get the latest, most up-to-date information regarding the user's query.
 
-3.  **Master Integration & Final Response (Your Role as Kimi K2):**
-    *   Synthesize all the information you have gathered: the four partial answers from the other models and the key findings from your web search.
-    *   Based on this synthesis, generate the definitive, final "answer" to the user's query.
+4.  **Master Integration & Final Response (Your Role as Kimi K2):**
+    *   Synthesize all the information: the four partial answers and the web search findings.
+    *   Generate the definitive, final "answer" to the user's query.
     *   Provide an overall "confidence" percentage for your final answer.
     *   Estimate a plausible "f1_score".
-    *   Write a comprehensive "explanation" for your final answer, explicitly referencing how you integrated the findings from the other models and the web search to arrive at your conclusion.
+    *   Write a comprehensive "explanation" for your final answer, explicitly referencing how you integrated the findings.
     *   Package everything into the required JSON output format.
 `,
 });
