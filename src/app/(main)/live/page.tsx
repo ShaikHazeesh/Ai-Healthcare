@@ -20,13 +20,13 @@ import { useToast } from '@/hooks/use-toast';
 import { useVoiceRecorder } from '@/hooks/use-voice-recorder';
 import { cn } from '@/lib/utils';
 import {
-  AlertTriangle,
   HeartPulse,
   Mic,
   MicOff,
   Video,
   VideoOff,
   User,
+  AlertTriangle,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState, useCallback } from 'react';
@@ -34,7 +34,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function LivePage() {
   const { toast } = useToast();
-  const [hasCameraPermission, setHasCameraPermission] = useState(false);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [isCameraOn, setIsCameraOn] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -107,13 +107,14 @@ export default function LivePage() {
   }, []);
 
 
-  const getCameraPermission = async () => {
+  const getCameraPermission = useCallback(async () => {
       if (!('mediaDevices' in navigator && 'getUserMedia' in navigator.mediaDevices)) {
            toast({
                 variant: 'destructive',
                 title: 'Camera Not Supported',
                 description: 'Your browser does not support camera access.',
             });
+            setHasCameraPermission(false);
             return;
       }
     try {
@@ -136,7 +137,7 @@ export default function LivePage() {
           'Please enable camera permissions in your browser settings to use this feature.',
       });
     }
-  };
+  }, [stopCamera, toast]);
 
   const toggleCamera = () => {
     if (isCameraOn) {
@@ -172,19 +173,30 @@ export default function LivePage() {
 
       <Card className="w-full max-w-4xl h-auto aspect-video overflow-hidden shadow-2xl bg-muted">
         <CardContent className="p-0 relative w-full h-full flex items-center justify-center">
-            {isCameraOn && hasCameraPermission ? (
-                 <video
-                    ref={videoRef}
-                    className="w-full h-full object-cover"
-                    autoPlay
-                    muted
-                    playsInline
-                />
-            ) : (
-                 <div className="flex flex-col items-center justify-center text-muted-foreground">
-                    <User className="w-24 h-24" />
-                    <p className="mt-4 text-lg">Camera is off</p>
-                </div>
+            <video
+              ref={videoRef}
+              className={cn(
+                "w-full h-full object-cover",
+                isCameraOn && hasCameraPermission ? 'visible' : 'invisible'
+                )}
+              autoPlay
+              muted
+              playsInline
+            />
+            {(!isCameraOn || !hasCameraPermission) && (
+              <div className="absolute flex flex-col items-center justify-center text-muted-foreground">
+                  <User className="w-24 h-24" />
+                  <p className="mt-4 text-lg">Camera is off</p>
+              </div>
+            )}
+             {hasCameraPermission === false && (
+              <Alert variant="destructive" className="absolute bottom-4 left-4 right-4 w-auto">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertTitle>Camera Access Denied</AlertTitle>
+                <AlertDescription>
+                  Please allow camera access in your browser settings to use this feature.
+                </AlertDescription>
+              </Alert>
             )}
         </CardContent>
       </Card>
