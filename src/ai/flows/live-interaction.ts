@@ -61,27 +61,41 @@ const prompt = ai.definePrompt({
 
 
 const liveInteractionFlow = ai.defineFlow(
-    {
-        name: 'liveInteractionFlow',
-        inputSchema: LiveInteractionInputSchema,
-        outputSchema: LiveInteractionOutputSchema,
-    },
-    async (input) => {
-        const { output } = await prompt(input);
+  {
+    name: 'liveInteractionFlow',
+    inputSchema: LiveInteractionInputSchema,
+    outputSchema: LiveInteractionOutputSchema,
+  },
+  async (input) => {
+    let responseText: string;
 
-        if (!output) {
-            return { response: "I'm sorry, I had trouble understanding. Could you repeat that?" };
-        }
-
-        // Translate the response if a different language is selected
-        if (input.language !== 'en') {
-            const translated = await translateMessage({
-                text: output.response,
-                targetLanguage: input.language,
-            });
-            return { response: translated.translatedText };
-        }
-
-        return { response: output.response };
+    try {
+      const { output } = await prompt(input);
+      if (!output) {
+        throw new Error('No output from prompt');
+      }
+      responseText = output.response;
+    } catch (error) {
+      console.error('Error in live interaction prompt:', error);
+      responseText =
+        "I'm sorry, I had trouble understanding. Could you please repeat that?";
     }
+
+    // Translate the response if a different language is selected
+    if (input.language && input.language !== 'en') {
+      try {
+        const translated = await translateMessage({
+          text: responseText,
+          targetLanguage: input.language,
+        });
+        return { response: translated.translatedText };
+      } catch (translationError) {
+        console.error('Translation failed:', translationError);
+        // Fallback to English if translation fails
+        return { response: responseText };
+      }
+    }
+
+    return { response: responseText };
+  }
 );
