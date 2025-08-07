@@ -5,7 +5,7 @@ import React, { useRef, useState, useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '../ui/skeleton';
@@ -23,12 +23,16 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { cn } from '@/lib/utils';
+import { processMedicalQuery, ProcessMedicalQueryOutput } from '@/ai/flows/process-medical-query';
+import { Badge } from '../ui/badge';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
 
 type Message = {
   id: string;
   role: 'user' | 'assistant' | 'system';
   content: string;
   image?: string;
+  analysis?: ProcessMedicalQueryOutput;
 };
 
 export function ChatView() {
@@ -80,7 +84,7 @@ export function ChatView() {
     }
   });
 
-  const handleSendMessage = (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim()) return;
 
@@ -89,16 +93,26 @@ export function ChatView() {
     setInput('');
     setIsLoading(true);
 
-    // Mock AI response
-    setTimeout(() => {
+    try {
+      const result = await processMedicalQuery({ query: input });
       const aiResponse: Message = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: `This is a mocked response to: "${input}". The AI functionalities for live chat are being integrated.`,
+        content: result.answer,
+        analysis: result,
       };
       setMessages((prev) => [...prev, aiResponse]);
+    } catch (error) {
+       console.error('Medical query failed:', error);
+      const errorResponse: Message = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: "I'm sorry, I encountered an error while processing your request. Please try again.",
+      };
+      setMessages((prev) => [...prev, errorResponse]);
+    } finally {
       setIsLoading(false);
-    }, 1500);
+    }
   };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -139,6 +153,44 @@ export function ChatView() {
     }
   }, [messages]);
 
+  const renderAnalysis = (analysis: ProcessMedicalQueryOutput) => (
+    <Card className="mt-4 bg-muted/50 border-primary/20">
+      <CardHeader className="p-4">
+        <div className="flex justify-between items-center">
+          <CardTitle className="text-base font-semibold">AI Analysis</CardTitle>
+          <div className="flex gap-2">
+            <Badge variant="secondary">Confidence: {analysis.confidence}</Badge>
+            <Badge variant="secondary">F1 Score: {analysis.f1_score}</Badge>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="p-4 pt-0 space-y-2">
+         <div>
+          <h4 className="font-semibold text-sm">Explanation</h4>
+          <p className="text-sm text-muted-foreground">{analysis.explanation}</p>
+        </div>
+        <Accordion type="single" collapsible className="w-full">
+          <AccordionItem value="item-1">
+            <AccordionTrigger className="text-sm">Model Breakdown</AccordionTrigger>
+            <AccordionContent>
+              <ul className="space-y-2">
+                {analysis.model_breakdown.map(model => (
+                  <li key={model.model} className="text-sm p-2 border-l-2">
+                    <div className="flex justify-between items-center">
+                      <span className="font-semibold">{model.model}</span>
+                      <Badge variant="outline">Confidence: {model.confidence}</Badge>
+                    </div>
+                    <p className="text-muted-foreground mt-1">{model.partial_answer}</p>
+                  </li>
+                ))}
+              </ul>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      </CardContent>
+    </Card>
+  );
+
   return (
     <>
     <div className="grid h-[calc(100vh-6rem)] w-full grid-rows-[1fr_auto]">
@@ -164,13 +216,13 @@ export function ChatView() {
                     </Avatar>
                   )}
                    <div
-                    className={cn('max-w-md rounded-lg px-4 py-3',
+                    className={cn('max-w-2xl rounded-lg px-4 py-3',
                       message.role === 'user' && 'bg-primary text-primary-foreground',
                       message.role === 'assistant' && 'bg-muted',
                       message.role === 'system' && 'bg-destructive/10 text-destructive-foreground border border-destructive/20 text-center text-sm'
                     )}
                   >
-                    {message.content}
+                    <p className="whitespace-pre-wrap">{message.content}</p>
                     {message.image && (
                       <img
                         src={message.image}
@@ -178,6 +230,7 @@ export function ChatView() {
                         className="mt-2 max-h-48 w-auto rounded-lg"
                       />
                     )}
+                     {message.analysis && renderAnalysis(message.analysis)}
                   </div>
                   {message.role === 'user' && (
                     <Avatar className="h-8 w-8 border">
