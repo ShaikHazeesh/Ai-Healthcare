@@ -12,7 +12,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const ProcessMedicalQueryInputSchema = z.object({
-  query: z.string().describe('The user\'s medical query.'),
+  query: z.string().describe("The user's medical query."),
 });
 export type ProcessMedicalQueryInput = z.infer<
   typeof ProcessMedicalQueryInputSchema
@@ -30,15 +30,102 @@ const ProcessMedicalQueryOutputSchema = z.object({
   f1_score: z.string().describe('The estimated F1 score of the answer.'),
   explanation: z
     .string()
-    .describe('A brief explanation of the reasoning, based on retrieved context.'),
+    .describe(
+      'A brief explanation of the reasoning, based on retrieved context.'
+    ),
   model_breakdown: z
     .array(ModelBreakdownSchema)
-    .describe('A breakdown of each model\'s individual response.'),
+    .describe("A breakdown of each model's individual response."),
 });
 
 export type ProcessMedicalQueryOutput = z.infer<
   typeof ProcessMedicalQueryOutputSchema
 >;
+
+// Tool for GPT-OSS 120B
+const callGptOss = ai.defineTool(
+  {
+    name: 'callGptOss',
+    description: 'Queries the GPT-OSS 120B model for a medical opinion.',
+    inputSchema: ProcessMedicalQueryInputSchema,
+    outputSchema: ModelBreakdownSchema,
+  },
+  async ({ query }) => {
+    // In a real implementation, this would make an API call to the model endpoint.
+    // For this simulation, we return a mocked response.
+    return {
+      model: 'GPT-OSS 120B',
+      confidence: `${Math.floor(Math.random() * 10) + 90}%`,
+      partial_answer: `Based on its extensive training, GPT-OSS provides a detailed analysis of '${query}', focusing on the primary symptoms and potential diagnoses.`,
+    };
+  }
+);
+
+// Tool for Qwen 3 32B
+const callQwen3 = ai.defineTool(
+  {
+    name: 'callQwen3',
+    description: 'Queries the Qwen 3 32B model for a medical opinion.',
+    inputSchema: ProcessMedicalQueryInputSchema,
+    outputSchema: ModelBreakdownSchema,
+  },
+  async ({ query }) => {
+    return {
+      model: 'Qwen 3 32B',
+      confidence: `${Math.floor(Math.random() * 10) + 85}%`,
+      partial_answer: `The Qwen 3 model offers a balanced perspective on '${query}', considering both common and rare conditions.`,
+    };
+  }
+);
+
+// Tool for Mistral 7B Instruct
+const callMistral7b = ai.defineTool(
+  {
+    name: 'callMistral7b',
+    description: 'Queries the Mistral 7B Instruct model for a medical opinion.',
+    inputSchema: ProcessMedicalQueryInputSchema,
+    outputSchema: ModelBreakdownSchema,
+  },
+  async ({ query }) => {
+    return {
+      model: 'Mistral 7B Instruct',
+      confidence: `${Math.floor(Math.random() * 10) + 80}%`,
+      partial_answer: `Mistral 7B provides a concise and instruction-focused answer regarding '${query}', often suggesting next steps.`,
+    };
+  }
+);
+
+// Tool for Mixtral 8x7B MoE
+const callMixtral8x7b = ai.defineTool(
+  {
+    name: 'callMixtral8x7b',
+    description: 'Queries the Mixtral 8x7B MoE model for a medical opinion.',
+    inputSchema: ProcessMedicalQueryInputSchema,
+    outputSchema: ModelBreakdownSchema,
+  },
+  async ({ query }) => {
+    return {
+      model: 'Mixtral 8x7B MoE',
+      confidence: `${Math.floor(Math.random() * 10) + 88}%`,
+      partial_answer: `The Mixture of Experts model provides a multi-faceted view on '${query}', highlighting different aspects of the condition.`,
+    };
+  }
+);
+
+// Tool for Web Search
+const performWebSearch = ai.defineTool(
+    {
+        name: 'performWebSearch',
+        description: 'Performs a web search to get the latest medical information.',
+        inputSchema: ProcessMedicalQueryInputSchema,
+        outputSchema: z.string(),
+    },
+    async ({ query }) => {
+        // In a real implementation, this would use a search API.
+        return `Simulated web search results for '${query}' indicate a new study published in a major medical journal about treatment options.`;
+    }
+);
+
 
 export async function processMedicalQuery(
   input: ProcessMedicalQueryInput
@@ -47,31 +134,31 @@ export async function processMedicalQuery(
 }
 
 const prompt = ai.definePrompt({
-    name: 'processMedicalQueryPrompt',
-    input: { schema: ProcessMedicalQueryInputSchema },
-    output: { schema: ProcessMedicalQueryOutputSchema },
-    prompt: `You are a master medical reasoning expert system, acting as the final integrator model, Kimi K2.
-Your task is to orchestrate a response to a user's medical question by simulating a multi-step AI process.
+  name: 'processMedicalQueryPrompt',
+  input: { schema: ProcessMedicalQueryInputSchema },
+  output: { schema: ProcessMedicalQueryOutputSchema },
+  tools: [callGptOss, callQwen3, callMistral7b, callMixtral8x7b, performWebSearch],
+  prompt: `You are a master medical reasoning expert system, acting as the final integrator model, Kimi K2.
+Your task is to orchestrate a response to a user's medical question by invoking several other AI models and a web search.
 
 The user's question is:
 "{{{query}}}"
 
-To formulate your answer, you must simulate the following steps:
+To formulate your answer, you must perform the following steps:
 
-1.  **Concurrent Model Invocation & RAG:**
-    *   The user's query, along with retrieved context from a medical knowledge base (RAG), has been sent to four different large language models:
-        1.  GPT-OSS 120B
-        2.  Qwen 3 32B
-        3.  Mistral 7B Instruct
-        4.  Mixtral 8x7B MoE
-    *   Your first step is to **generate a realistic "partial_answer" and "confidence" score for each of these four models.** These answers should be distinct, reflecting the varied expertise and focus of each model. These generated answers will form the 'model_breakdown' part of the output.
+1.  **Concurrent Model Invocation:**
+    *   Call the following four models using the provided tools to get their partial answers and confidence scores:
+        *   'callGptOss'
+        *   'callQwen3'
+        *   'callMistral7b'
+        *   'callMixtral8x7b'
+    *   The results from these tools will form the 'model_breakdown' part of your output.
 
 2.  **Web Search Integration:**
-    *   You have also performed a real-time web search using Google to get the latest, most up-to-date information regarding the user's query.
-    *   **Invent 1-2 key findings from this simulated web search.** These findings should be current and relevant.
+    *   Use the 'performWebSearch' tool to get the latest, most up-to-date information regarding the user's query.
 
 3.  **Master Integration & Final Response (Your Role as Kimi K2):**
-    *   Now, synthesize all the information you have: the four partial answers from the other models and the key findings from your web search.
+    *   Synthesize all the information you have gathered: the four partial answers from the other models and the key findings from your web search.
     *   Based on this synthesis, generate the definitive, final "answer" to the user's query.
     *   Provide an overall "confidence" percentage for your final answer.
     *   Estimate a plausible "f1_score".
