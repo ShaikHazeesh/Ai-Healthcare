@@ -3,6 +3,7 @@
 import {
   HeartPulse,
   LayoutDashboard,
+  Library,
   MessageCircle,
   PanelLeft,
   Scan,
@@ -24,6 +25,7 @@ const navLinks = [
   { href: '/uploads', icon: Upload, label: 'Uploads' },
   { href: '/scans', icon: Scan, label: 'Scans' },
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+  { href: '/comparison', icon: Library, label: 'Comparison' },
   { href: '/settings', icon: Settings, label: 'Settings' },
 ];
 
