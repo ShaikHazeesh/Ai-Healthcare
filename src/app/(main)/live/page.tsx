@@ -110,13 +110,17 @@ export default function LivePage() {
       console.error('Live interaction failed:', error);
       const errorMessage = "I'm sorry, I couldn't get a response. Please try again.";
       setAiResponse(errorMessage);
+       try {
+        const audioResult = await generateAudio({ text: errorMessage });
+        setAudioDataUri(audioResult.audioDataUri);
+      } catch (audioError) {
+        console.error('Failed to generate error audio:', audioError);
+      }
       toast({
         variant: 'destructive',
         title: 'Interaction Failed',
         description: 'Could not get a response from the AI.',
       });
-      const audioResult = await generateAudio({ text: errorMessage });
-      setAudioDataUri(audioResult.audioDataUri);
     }
 
     setIsProcessing(false);

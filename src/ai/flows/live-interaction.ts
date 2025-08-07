@@ -97,7 +97,7 @@ const liveInteractionFlow = ai.defineFlow(
       responseText =
         "I'm sorry, I had trouble understanding. Could you please repeat that?";
     }
-
+    
     // Step 3: Translate the response if a different language is needed
     if (languageToUse && languageToUse !== 'en') {
       try {
