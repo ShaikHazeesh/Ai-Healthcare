@@ -11,7 +11,7 @@
 import { z } from 'genkit';
 import axios from 'axios';
 
-const HUGGINGFACE_MODEL_URL = 'https://api-inference.huggingface.co/models/nlpconnect/vit-gpt2-image-captioning';
+const HUGGINGFACE_MODEL_URL = 'https://api-inference.huggingface.co/models/bm-k/biomedclip-vit-base-patch16';
 
 const InterpretScanInputSchema = z.object({
   scanDataUri: z
