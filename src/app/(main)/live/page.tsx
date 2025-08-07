@@ -61,13 +61,19 @@ export default function LivePage() {
     }
 
     try {
+      // For the transcript, we don't have the user's speech yet, so we add a placeholder.
+      const currentTranscript = transcript + '\nUser: [speaking]';
+
       const result = await liveInteraction({
         audioDataUri,
         videoFrameDataUri,
-        fullTranscript: transcript,
-        language: 'en', // Placeholder
+        fullTranscript: currentTranscript,
+        language: 'en', // Placeholder - this should come from the language selector
       });
       setAiResponse(result.response);
+      // We don't know what the user actually said, so we can't accurately update the transcript here.
+      // A more advanced implementation would use a speech-to-text API first.
+      // For now, we'll just log the AI's response.
       setTranscript((prev) => `${prev}\nAI: ${result.response}`);
     } catch (error) {
       console.error('Live interaction failed:', error);
@@ -183,7 +189,7 @@ export default function LivePage() {
               muted
               playsInline
             />
-            {(!isCameraOn || !hasCameraPermission) && (
+            {(!isCameraOn || hasCameraPermission === null || hasCameraPermission === false) && (
               <div className="absolute flex flex-col items-center justify-center text-muted-foreground">
                   <User className="w-24 h-24" />
                   <p className="mt-4 text-lg">Camera is off</p>
