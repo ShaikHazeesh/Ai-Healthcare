@@ -37,6 +37,7 @@ export default function LivePage() {
   const [hasCameraPermission, setHasCameraPermission] = useState(false);
   const [isCameraOn, setIsCameraOn] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
 
   const [aiResponse, setAiResponse] = useState('...');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -95,12 +96,14 @@ export default function LivePage() {
   });
 
   const stopCamera = useCallback(() => {
-    if (videoRef.current && videoRef.current.srcObject) {
-      (videoRef.current.srcObject as MediaStream)
-        .getTracks()
-        .forEach((track) => track.stop());
+    if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+    }
+    if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
+    setIsCameraOn(false);
   }, []);
 
 
@@ -115,6 +118,7 @@ export default function LivePage() {
       }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      streamRef.current = stream;
       setHasCameraPermission(true);
       setIsCameraOn(true);
       if (videoRef.current) {
@@ -124,6 +128,7 @@ export default function LivePage() {
       console.error('Error accessing camera:', error);
       setHasCameraPermission(false);
       setIsCameraOn(false);
+      stopCamera();
       toast({
         variant: 'destructive',
         title: 'Camera Access Denied',
@@ -136,7 +141,6 @@ export default function LivePage() {
   const toggleCamera = () => {
     if (isCameraOn) {
       stopCamera();
-      setIsCameraOn(false);
     } else {
       getCameraPermission();
     }
@@ -168,7 +172,7 @@ export default function LivePage() {
 
       <Card className="w-full max-w-4xl h-auto aspect-video overflow-hidden shadow-2xl bg-muted">
         <CardContent className="p-0 relative w-full h-full flex items-center justify-center">
-            {isCameraOn ? (
+            {isCameraOn && hasCameraPermission ? (
                  <video
                     ref={videoRef}
                     className="w-full h-full object-cover"
