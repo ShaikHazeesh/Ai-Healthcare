@@ -1,18 +1,16 @@
 'use server';
 
 /**
- * @fileOverview Interprets medical scan data (MRI/CT) to provide a textual summary using Hugging Face.
+ * @fileOverview Interprets medical scan data (MRI/CT) to provide a textual summary.
  *
  * - interpretScan - A function that takes scan data as input and returns a scan interpretation.
  * - InterpretScanInput - The input type for the interpretScan function.
  * - InterpretScanOutput - The return type for the interpretScan function.
  */
 
+import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import axios from 'axios';
-
-const HUGGINGFACE_MODEL_URL =
-  'https://api-inference.huggingface.co/models/bm-k/biomedclip-vit-base-patch16';
 
 const InterpretScanInputSchema = z.object({
   scanDataUri: z
@@ -26,9 +24,44 @@ export type InterpretScanInput = z.infer<typeof InterpretScanInputSchema>;
 const InterpretScanOutputSchema = z.object({
   interpretation: z
     .string()
-    .describe('AI-powered interpretation of the scan results from Hugging Face.'),
+    .describe('AI-powered interpretation of the scan results.'),
 });
 export type InterpretScanOutput = z.infer<typeof InterpretScanOutputSchema>;
+
+export async function interpretScan(
+  input: InterpretScanInput
+): Promise<InterpretScanOutput> {
+  return interpretScanFlow(input);
+}
+
+const interpretScanPrompt = ai.definePrompt({
+  name: 'interpretScanPrompt',
+  input: { schema: InterpretScanInputSchema },
+  output: { schema: InterpretScanOutputSchema },
+  prompt: `You are an expert radiologist. Analyze the following medical scan and provide a detailed interpretation.
+
+Scan: {{media url=scanDataUri}}`,
+});
+
+const interpretScanFlow = ai.defineFlow(
+  {
+    name: 'interpretScanFlow',
+    inputSchema: InterpretScanInputSchema,
+    outputSchema: InterpretScanOutputSchema,
+  },
+  async input => {
+    const { output } = await interpretScanPrompt(input);
+    return output!;
+  }
+);
+
+
+/*
+// NOTE: The Hugging Face implementation is temporarily disabled due to an authentication error.
+// It can be restored once a valid 'write' token is provided.
+
+const HUGGINGFACE_MODEL_URL =
+  'https://api-inference.huggingface.co/models/bm-k/biomedclip-vit-base-patch16';
 
 // Helper function to convert Data URI to raw binary
 function dataUriToBuffer(dataUri: string): Buffer {
@@ -42,7 +75,7 @@ export async function interpretScan(
   const { scanDataUri } = InterpretScanInputSchema.parse(input);
   const apiToken = process.env.HUGGINGFACE_API_TOKEN;
 
-  if (!apiToken || apiToken === 'YOUR_HUGGINGFACE_TOKEN_HERE') {
+  if (!apiToken || apiToken.startsWith('YOUR')) {
     throw new Error('Hugging Face API token is not configured in .env file.');
   }
 
@@ -50,7 +83,7 @@ export async function interpretScan(
     const imageBuffer = dataUriToBuffer(scanDataUri);
 
     const candidateLabels = [
-        "tumor", "lesion", "fracture", "inflammation", "hemorrhage", 
+        "tumor", "lesion", "fracture", "inflammation", "hemorrhage",
         "normal", "abnormal finding", "cyst", "edema", "atrophy"
     ];
 
@@ -69,11 +102,10 @@ export async function interpretScan(
     );
 
     if (response.data && Array.isArray(response.data)) {
-        // Sort by score and take the top 3 predictions
         const topPredictions = response.data
             .sort((a, b) => b.score - a.score)
             .slice(0, 3);
-        
+
         const interpretationText = topPredictions
             .map(p => `${p.label} (Confidence: ${(p.score * 100).toFixed(1)}%)`)
             .join(', ');
@@ -94,3 +126,4 @@ export async function interpretScan(
     );
   }
 }
+*/
