@@ -53,6 +53,30 @@ export default function LivePage() {
     }
   }, [audioDataUri]);
 
+  useEffect(() => {
+    const initialGreeting = async () => {
+        setIsProcessing(true);
+        const welcomeMessage = "Welcome to your live health assistant! How can I help you today?";
+        setAiResponse(welcomeMessage);
+        setTranscript(`AI: ${welcomeMessage}`);
+        try {
+            const audioResult = await generateAudio({ text: welcomeMessage });
+            setAudioDataUri(audioResult.audioDataUri);
+        } catch (error) {
+            console.error("Failed to generate initial greeting audio", error);
+            toast({
+                variant: 'destructive',
+                title: 'Live Assistant Error',
+                description: 'Could not generate welcome message audio.',
+            });
+        } finally {
+            setIsProcessing(false);
+        }
+    };
+    initialGreeting();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleUserSpeech = async (userAudioDataUri: string) => {
     setIsProcessing(true);
     setAiResponse('Thinking...');
@@ -73,6 +97,7 @@ export default function LivePage() {
 
     try {
       const currentTranscript = transcript + '\nUser: [speaking]';
+      setTranscript(currentTranscript);
 
       const result = await liveInteraction({
         audioDataUri: userAudioDataUri,
@@ -223,7 +248,7 @@ export default function LivePage() {
 
       <div className="w-full max-w-4xl mt-4 p-4 bg-muted/50 rounded-lg text-center min-h-[6rem] flex items-center justify-center">
         <p className="text-2xl font-medium text-foreground">
-          {isProcessing ? <Loader className="animate-spin" /> : aiResponse}
+          {isProcessing && aiResponse === 'Thinking...' ? <Loader className="animate-spin" /> : aiResponse}
         </p>
       </div>
 
@@ -249,7 +274,7 @@ export default function LivePage() {
           <div className="w-14" />
         </div>
       </footer>
-      {audioDataUri && <audio ref={audioRef} src={audioDataUri} />}
+      {audioDataUri && <audio ref={audioRef} src={audioDataUri} autoPlay />}
     </div>
   );
 }
