@@ -37,7 +37,7 @@ const interpretScanPrompt = ai.definePrompt({
   name: 'interpretScanPrompt',
   input: {schema: InterpretScanInputSchema},
   output: {schema: InterpretScanOutputSchema},
-  model: 'googleai/gemini-1.5-pro-latest',
+  model: 'googleai/gemini-1.5-flash-latest',
   prompt: `You are a medical imaging expert. Analyze the provided medical scan (MRI or CT) and provide a detailed interpretation of the findings. Describe any anomalies, their potential significance, and suggest possible next steps.
 
   Scan: {{media url=scanDataUri}}`,
