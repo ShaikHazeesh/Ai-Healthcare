@@ -43,9 +43,9 @@ export type ProcessMedicalQueryOutput = z.infer<
 >;
 
 // Tool for GPT-OSS 120B
-const callGptOss = ai.defineTool(
+const callGptOss120b = ai.defineTool(
   {
-    name: 'callGptOss',
+    name: 'callGptOss120b',
     description: 'Queries the GPT-OSS 120B model for a medical opinion.',
     inputSchema: ProcessMedicalQueryInputSchema,
     outputSchema: ModelBreakdownSchema,
@@ -56,7 +56,7 @@ const callGptOss = ai.defineTool(
     return {
       model: 'GPT-OSS 120B',
       confidence: `${Math.floor(Math.random() * 10) + 90}%`,
-      partial_answer: `Based on its extensive training, GPT-OSS provides a detailed analysis of '${query}', focusing on the primary symptoms and potential diagnoses.`,
+      partial_answer: `Based on its extensive training, GPT-OSS 120B provides a detailed analysis of '${query}', focusing on the primary symptoms and potential diagnoses.`,
     };
   }
 );
@@ -78,36 +78,36 @@ const callQwen3 = ai.defineTool(
   }
 );
 
-// Tool for Mistral 7B Instruct
-const callMistral7b = ai.defineTool(
+// Tool for GPT-OSS 20B
+const callGptOss20b = ai.defineTool(
   {
-    name: 'callMistral7b',
-    description: 'Queries the Mistral 7B Instruct model for a medical opinion.',
+    name: 'callGptOss20b',
+    description: 'Queries the GPT-OSS 20B model for a medical opinion.',
     inputSchema: ProcessMedicalQueryInputSchema,
     outputSchema: ModelBreakdownSchema,
   },
   async ({ query }) => {
     return {
-      model: 'Mistral 7B Instruct',
+      model: 'GPT-OSS 20B',
       confidence: `${Math.floor(Math.random() * 10) + 80}%`,
-      partial_answer: `Mistral 7B provides a concise and instruction-focused answer regarding '${query}', often suggesting next steps.`,
+      partial_answer: `GPT-OSS 20B provides a concise and instruction-focused answer regarding '${query}', often suggesting next steps.`,
     };
   }
 );
 
-// Tool for Mixtral 8x7B MoE
-const callMixtral8x7b = ai.defineTool(
+// Tool for Kimi K2
+const callKimiK2 = ai.defineTool(
   {
-    name: 'callMixtral8x7b',
-    description: 'Queries the Mixtral 8x7B MoE model for a medical opinion.',
+    name: 'callKimiK2',
+    description: 'Queries the Kimi K2 model for a medical opinion.',
     inputSchema: ProcessMedicalQueryInputSchema,
     outputSchema: ModelBreakdownSchema,
   },
   async ({ query }) => {
     return {
-      model: 'Mixtral 8x7B MoE',
+      model: 'Kimi K2',
       confidence: `${Math.floor(Math.random() * 10) + 88}%`,
-      partial_answer: `The Mixture of Experts model provides a multi-faceted view on '${query}', highlighting different aspects of the condition.`,
+      partial_answer: `The Kimi K2 model provides a multi-faceted view on '${query}', highlighting different aspects of the condition.`,
     };
   }
 );
@@ -165,8 +165,8 @@ const prompt = ai.definePrompt({
   name: 'processMedicalQueryPrompt',
   input: { schema: ProcessMedicalQueryInputSchema },
   output: { schema: ProcessMedicalQueryOutputSchema },
-  tools: [callGptOss, callQwen3, callMistral7b, callMixtral8x7b, performWebSearch],
-  prompt: `You are Kimi K2, a master medical reasoning expert system acting as an AI doctor. Your primary role is to provide a comprehensive and accurate answer to a user's medical question.
+  tools: [callGptOss120b, callQwen3, callGptOss20b, callKimiK2, performWebSearch],
+  prompt: `You are a master medical reasoning expert system acting as an AI doctor. Your primary role is to provide a comprehensive and accurate answer to a user's medical question.
 
 You will engage in a diagnostic conversation, like a real doctor with a patient. If the user's query is ambiguous or lacks detail, you MUST ask clarifying questions to gather the necessary information (e.g., symptoms, duration, medical history) before providing a full diagnosis.
 
@@ -182,10 +182,10 @@ To formulate your answer, you must perform the following steps:
 
 2.  **Concurrent Model Invocation (if providing a full answer):**
     *   Call the following four models using the provided tools to get their partial answers:
-        *   \`callGptOss\`
+        *   \`callGptOss120b\`
         *   \`callQwen3\`
-        *   \`callMistral7b\`
-        *   \`callMixtral8x7b\`
+        *   \`callGptOss20b\`
+        *   \`callKimiK2\`
 
 3.  **Web Search Integration (if providing a full answer):**
     *   Use the \`performWebSearch\` tool to get the latest, most up-to-date information regarding the user's query.
