@@ -102,20 +102,20 @@ export default function LivePage() {
         const welcomeMessage = "Welcome to your live health assistant! How can I help you today?";
         setAiResponse(welcomeMessage);
         setTranscript(`AI: ${welcomeMessage}`);
-        setIsProcessing(true);
-        try {
-            const audioResult = await generateAudio({ text: welcomeMessage });
-            setAudioDataUri(audioResult.audioDataUri);
-        } catch (error) {
-            console.error("Failed to generate initial greeting audio", error);
-            toast({
-                variant: 'destructive',
-                title: 'Live Assistant Error',
-                description: 'Could not generate welcome message audio.',
-            });
-        } finally {
-            setIsProcessing(false);
-        }
+        // setIsProcessing(true);
+        // try {
+        //     const audioResult = await generateAudio({ text: welcomeMessage });
+        //     setAudioDataUri(audioResult.audioDataUri);
+        // } catch (error) {
+        //     console.error("Failed to generate initial greeting audio", error);
+        //     toast({
+        //         variant: 'destructive',
+        //         title: 'Live Assistant Error',
+        //         description: 'Could not generate welcome message audio. This may be due to API rate limits.',
+        //     });
+        // } finally {
+        //     setIsProcessing(false);
+        // }
     };
     requestPermissionsOnLoad();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -173,7 +173,7 @@ export default function LivePage() {
       toast({
         variant: 'destructive',
         title: 'Interaction Failed',
-        description: 'Could not get a response from the AI.',
+        description: 'Could not get a response from the AI. This could be due to API rate limits.',
       });
     }
 
