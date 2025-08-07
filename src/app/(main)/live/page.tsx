@@ -46,6 +46,7 @@ export default function LivePage() {
   const [audioDataUri, setAudioDataUri] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [transcript, setTranscript] = useState('');
+  const [language, setLanguage] = useState('en');
 
   useEffect(() => {
     if (audioDataUri && audioRef.current) {
@@ -103,7 +104,7 @@ export default function LivePage() {
         audioDataUri: userAudioDataUri,
         videoFrameDataUri,
         fullTranscript: currentTranscript,
-        language: 'en', // Placeholder - this should come from the language selector
+        language: language,
       });
       setAiResponse(result.response);
       setTranscript((prev) => `${prev}\nAI: ${result.response}`);
@@ -211,7 +212,7 @@ export default function LivePage() {
           <span className="sr-only">HealthAI Assistant</span>
         </Link>
         <div className="flex items-center gap-4">
-          <LanguageSelector />
+          <LanguageSelector value={language} onValueChange={setLanguage} />
           <ThemeToggle />
         </div>
       </header>

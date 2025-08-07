@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -8,9 +9,14 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-export function LanguageSelector() {
+type LanguageSelectorProps = {
+  value?: string;
+  onValueChange?: (value: string) => void;
+};
+
+export function LanguageSelector({ value, onValueChange }: LanguageSelectorProps) {
   return (
-    <Select defaultValue="en">
+    <Select value={value} onValueChange={onValueChange} defaultValue="en">
       <SelectTrigger className="w-[180px]">
         <SelectValue placeholder="Select language" />
       </SelectTrigger>
