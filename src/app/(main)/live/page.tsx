@@ -42,13 +42,67 @@ export default function LivePage() {
       audioRef.current.play().catch(e => console.error("Error playing audio:", e));
     }
   }, [audioDataUri]);
+  
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setIsCameraOn(false);
+  }, []);
+
+  const getCameraPermission = useCallback(async (startOnSuccess = false) => {
+      if (!('mediaDevices' in navigator && 'getUserMedia' in navigator.mediaDevices)) {
+           toast({
+                variant: 'destructive',
+                title: 'Camera Not Supported',
+                description: 'Your browser does not support camera access.',
+            });
+            setHasCameraPermission(false);
+            return;
+      }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true }); // Request both
+      streamRef.current = stream;
+      setHasCameraPermission(true);
+      
+      if (startOnSuccess) {
+        setIsCameraOn(true);
+        if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+        }
+      } else {
+        // We got permissions, but don't start the camera yet.
+        // We need to stop the tracks immediately because we only wanted to ask for permission.
+         stream.getTracks().forEach((track) => track.stop());
+         streamRef.current = null;
+      }
+
+    } catch (error) {
+      console.error('Error accessing media devices:', error);
+      setHasCameraPermission(false);
+      setIsCameraOn(false);
+      stopCamera();
+      toast({
+        variant: 'destructive',
+        title: 'Media Access Denied',
+        description:
+          'Please enable camera and microphone permissions in your browser settings to use this feature.',
+      });
+    }
+  }, [stopCamera, toast]);
+
 
   useEffect(() => {
-    const initialGreeting = async () => {
-        setIsProcessing(true);
+    const requestPermissionsOnLoad = async () => {
+        await getCameraPermission(false); // Request permissions without starting the stream
         const welcomeMessage = "Welcome to your live health assistant! How can I help you today?";
         setAiResponse(welcomeMessage);
         setTranscript(`AI: ${welcomeMessage}`);
+        setIsProcessing(true);
         try {
             const audioResult = await generateAudio({ text: welcomeMessage });
             setAudioDataUri(audioResult.audioDataUri);
@@ -63,9 +117,9 @@ export default function LivePage() {
             setIsProcessing(false);
         }
     };
-    initialGreeting();
+    requestPermissionsOnLoad();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [getCameraPermission]);
 
   const handleUserSpeech = async (userAudioDataUri: string) => {
     setIsProcessing(true);
@@ -138,56 +192,12 @@ export default function LivePage() {
       });
     },
   });
-
-  const stopCamera = useCallback(() => {
-    if (streamRef.current) {
-        streamRef.current.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
-    }
-    setIsCameraOn(false);
-  }, []);
-
-
-  const getCameraPermission = useCallback(async () => {
-      if (!('mediaDevices' in navigator && 'getUserMedia' in navigator.mediaDevices)) {
-           toast({
-                variant: 'destructive',
-                title: 'Camera Not Supported',
-                description: 'Your browser does not support camera access.',
-            });
-            setHasCameraPermission(false);
-            return;
-      }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-      streamRef.current = stream;
-      setHasCameraPermission(true);
-      setIsCameraOn(true);
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-      }
-    } catch (error) {
-      console.error('Error accessing camera:', error);
-      setHasCameraPermission(false);
-      setIsCameraOn(false);
-      stopCamera();
-      toast({
-        variant: 'destructive',
-        title: 'Camera Access Denied',
-        description:
-          'Please enable camera permissions in your browser settings to use this feature.',
-      });
-    }
-  }, [stopCamera, toast]);
-
+  
   const toggleCamera = () => {
     if (isCameraOn) {
       stopCamera();
     } else {
-      getCameraPermission();
+      getCameraPermission(true);
     }
   };
   
