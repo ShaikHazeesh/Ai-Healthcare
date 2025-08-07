@@ -2,6 +2,7 @@
 'use client';
 
 import { liveInteraction } from '@/ai/flows/live-interaction';
+import { generateAudio } from '@/ai/flows/generate-audio';
 import { ThemeToggle } from '@/components/theme-toggle';
 import {
   AlertDialog,
@@ -27,6 +28,7 @@ import {
   VideoOff,
   User,
   AlertTriangle,
+  Loader,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState, useCallback } from 'react';
@@ -38,14 +40,23 @@ export default function LivePage() {
   const [isCameraOn, setIsCameraOn] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
 
   const [aiResponse, setAiResponse] = useState('...');
+  const [audioDataUri, setAudioDataUri] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [transcript, setTranscript] = useState('');
 
-  const handleUserSpeech = async (audioDataUri: string) => {
+  useEffect(() => {
+    if (audioDataUri && audioRef.current) {
+      audioRef.current.play().catch(e => console.error("Error playing audio:", e));
+    }
+  }, [audioDataUri]);
+
+  const handleUserSpeech = async (userAudioDataUri: string) => {
     setIsProcessing(true);
     setAiResponse('Thinking...');
+    setAudioDataUri(null);
 
     let videoFrameDataUri: string | undefined = undefined;
 
@@ -61,28 +72,31 @@ export default function LivePage() {
     }
 
     try {
-      // For the transcript, we don't have the user's speech yet, so we add a placeholder.
       const currentTranscript = transcript + '\nUser: [speaking]';
 
       const result = await liveInteraction({
-        audioDataUri,
+        audioDataUri: userAudioDataUri,
         videoFrameDataUri,
         fullTranscript: currentTranscript,
         language: 'en', // Placeholder - this should come from the language selector
       });
       setAiResponse(result.response);
-      // We don't know what the user actually said, so we can't accurately update the transcript here.
-      // A more advanced implementation would use a speech-to-text API first.
-      // For now, we'll just log the AI's response.
       setTranscript((prev) => `${prev}\nAI: ${result.response}`);
+
+      const audioResult = await generateAudio({ text: result.response });
+      setAudioDataUri(audioResult.audioDataUri);
+
     } catch (error) {
       console.error('Live interaction failed:', error);
+      const errorMessage = "I'm sorry, I couldn't get a response. Please try again.";
+      setAiResponse(errorMessage);
       toast({
         variant: 'destructive',
         title: 'Interaction Failed',
         description: 'Could not get a response from the AI.',
       });
-       setAiResponse("I'm sorry, I couldn't get a response. Please try again.");
+      const audioResult = await generateAudio({ text: errorMessage });
+      setAudioDataUri(audioResult.audioDataUri);
     }
 
     setIsProcessing(false);
@@ -207,9 +221,9 @@ export default function LivePage() {
         </CardContent>
       </Card>
 
-      <div className="w-full max-w-4xl mt-4 p-4 bg-muted/50 rounded-lg text-center">
+      <div className="w-full max-w-4xl mt-4 p-4 bg-muted/50 rounded-lg text-center min-h-[6rem] flex items-center justify-center">
         <p className="text-2xl font-medium text-foreground">
-          {isProcessing ? 'Thinking...' : aiResponse}
+          {isProcessing ? <Loader className="animate-spin" /> : aiResponse}
         </p>
       </div>
 
@@ -235,6 +249,7 @@ export default function LivePage() {
           <div className="w-14" />
         </div>
       </footer>
+      {audioDataUri && <audio ref={audioRef} src={audioDataUri} />}
     </div>
   );
 }
