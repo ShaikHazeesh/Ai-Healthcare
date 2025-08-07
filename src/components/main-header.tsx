@@ -8,6 +8,7 @@ import {
   Scan,
   Settings,
   Upload,
+  Users,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -21,6 +22,7 @@ import { EmergencyButton } from './emergency-button';
 
 const navLinks = [
   { href: '/chat', icon: MessageCircle, label: 'Chat' },
+  { href: '/comparison', icon: Users, label: 'Comparison' },
   { href: '/uploads', icon: Upload, label: 'Uploads' },
   { href: '/scans', icon: Scan, label: 'Scans' },
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },

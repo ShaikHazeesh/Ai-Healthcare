@@ -7,3 +7,4 @@ import '@/ai/flows/health-report-card.ts';
 import '@/ai/flows/interpret-scan.ts';
 import '@/ai/flows/translate-message.ts';
 import '@/ai/flows/process-medical-query.ts';
+import '@/ai/flows/compare-models.ts';
