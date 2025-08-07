@@ -12,18 +12,20 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { translateMessage } from './translate-message';
+import { detectLanguage } from './detect-language';
 
 const LiveInteractionInputSchema = z.object({
     audioDataUri: z.string().describe("A chunk of audio data from the user's microphone as a data URI."),
     videoFrameDataUri: z.string().optional().describe("A single video frame from the user's camera."),
     fullTranscript: z.string().describe('The full transcript of the conversation so far.'),
-    language: z.string().describe('The target language for the response.'),
+    language: z.string().optional().describe('The language for the conversation, if already detected.'),
 });
 export type LiveInteractionInput = z.infer<typeof LiveInteractionInputSchema>;
 
 
 const LiveInteractionOutputSchema = z.object({
     response: z.string().describe("The AI's response to the user."),
+    detectedLanguage: z.string().optional().describe("The detected language code, if it was just detected."),
 });
 export type LiveInteractionOutput = z.infer<typeof LiveInteractionOutputSchema>;
 
@@ -36,7 +38,7 @@ export async function liveInteraction(input: LiveInteractionInput): Promise<Live
 const prompt = ai.definePrompt({
     name: 'liveInteractionPrompt',
     input: { schema: LiveInteractionInputSchema },
-    output: { schema: LiveInteractionOutputSchema },
+    output: { schema: z.object({ response: z.string() }) },
     prompt: `You are a helpful and friendly AI assistant conducting a live conversation. You can hear the user and, if they have their camera on, you can also see them.
 
     Here is the context of the conversation so far:
@@ -68,7 +70,22 @@ const liveInteractionFlow = ai.defineFlow(
   },
   async (input) => {
     let responseText: string;
+    let languageToUse = input.language;
+    let detectedLanguage: string | undefined = undefined;
 
+    // Step 1: Detect language if not already set for the session
+    if (!languageToUse) {
+        try {
+            const langResult = await detectLanguage({ audioDataUri: input.audioDataUri });
+            languageToUse = langResult.languageCode;
+            detectedLanguage = langResult.languageCode;
+        } catch (error) {
+            console.error('Language detection failed:', error);
+            languageToUse = 'en'; // Default to English on failure
+        }
+    }
+
+    // Step 2: Get the conversational response from the AI model
     try {
       const { output } = await prompt(input);
       if (!output) {
@@ -81,21 +98,21 @@ const liveInteractionFlow = ai.defineFlow(
         "I'm sorry, I had trouble understanding. Could you please repeat that?";
     }
 
-    // Translate the response if a different language is selected
-    if (input.language && input.language !== 'en') {
+    // Step 3: Translate the response if a different language is needed
+    if (languageToUse && languageToUse !== 'en') {
       try {
         const translated = await translateMessage({
           text: responseText,
-          targetLanguage: input.language,
+          targetLanguage: languageToUse,
         });
-        return { response: translated.translatedText };
+        return { response: translated.translatedText, detectedLanguage };
       } catch (translationError) {
         console.error('Translation failed:', translationError);
         // Fallback to English if translation fails
-        return { response: responseText };
+        return { response: responseText, detectedLanguage };
       }
     }
 
-    return { response: responseText };
+    return { response: responseText, detectedLanguage };
   }
 );

@@ -4,19 +4,8 @@
 import { liveInteraction } from '@/ai/flows/live-interaction';
 import { generateAudio } from '@/ai/flows/generate-audio';
 import { ThemeToggle } from '@/components/theme-toggle';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { LanguageSelector } from '@/components/settings/language-selector';
 import { useToast } from '@/hooks/use-toast';
 import { useVoiceRecorder } from '@/hooks/use-voice-recorder';
 import { cn } from '@/lib/utils';
@@ -46,7 +35,7 @@ export default function LivePage() {
   const [audioDataUri, setAudioDataUri] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [transcript, setTranscript] = useState('');
-  const [language, setLanguage] = useState('en');
+  const [language, setLanguage] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     if (audioDataUri && audioRef.current) {
@@ -106,6 +95,11 @@ export default function LivePage() {
         fullTranscript: currentTranscript,
         language: language,
       });
+
+      if (result.detectedLanguage && !language) {
+          setLanguage(result.detectedLanguage);
+      }
+
       setAiResponse(result.response);
       setTranscript((prev) => `${prev}\nAI: ${result.response}`);
 
@@ -212,7 +206,6 @@ export default function LivePage() {
           <span className="sr-only">HealthAI Assistant</span>
         </Link>
         <div className="flex items-center gap-4">
-          <LanguageSelector value={language} onValueChange={setLanguage} />
           <ThemeToggle />
         </div>
       </header>

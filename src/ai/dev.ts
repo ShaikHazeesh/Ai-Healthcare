@@ -10,3 +10,4 @@ import '@/ai/flows/process-medical-query.ts';
 import '@/ai/flows/compare-models.ts';
 import '@/ai/flows/live-interaction.ts';
 import '@/ai/flows/generate-audio.ts';
+import '@/ai/flows/detect-language.ts';
