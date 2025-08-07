@@ -4,6 +4,7 @@ import {
   HeartPulse,
   LayoutDashboard,
   MessageCircle,
+  Scan,
   Settings,
   Upload,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ import { cn } from '@/lib/utils';
 const navLinks = [
   { href: '/chat', icon: MessageCircle, label: 'Chat' },
   { href: '/uploads', icon: Upload, label: 'Uploads' },
+  { href: '/scans', icon: Scan, label: 'Scans' },
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
 ];
 

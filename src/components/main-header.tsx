@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   MessageCircle,
   PanelLeft,
+  Scan,
   Settings,
   Upload,
 } from 'lucide-react';
@@ -21,6 +22,7 @@ import { EmergencyButton } from './emergency-button';
 const navLinks = [
   { href: '/chat', icon: MessageCircle, label: 'Chat' },
   { href: '/uploads', icon: Upload, label: 'Uploads' },
+  { href: '/scans', icon: Scan, label: 'Scans' },
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { href: '/settings', icon: Settings, label: 'Settings' },
 ];
