@@ -1,3 +1,4 @@
+
 'use client';
 
 import { liveInteraction } from '@/ai/flows/live-interaction';
@@ -25,70 +26,63 @@ import {
   MicOff,
   Video,
   VideoOff,
+  User,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function LivePage() {
   const { toast } = useToast();
   const [hasCameraPermission, setHasCameraPermission] = useState(false);
-  const [isCameraOn, setIsCameraOn] = useState(true);
+  const [isCameraOn, setIsCameraOn] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const [aiResponse, setAiResponse] = useState('...');
   const [isProcessing, setIsProcessing] = useState(false);
   const [transcript, setTranscript] = useState('');
 
-  // This is a placeholder for a real speech-to-text implementation
   const handleUserSpeech = async (audioDataUri: string) => {
-    if (!isCameraOn || !videoRef.current) {
-        toast({
-            variant: 'destructive',
-            title: 'Camera is Off',
-            description: 'Please turn on your camera to interact.',
-        });
-        return;
-    }
-    
     setIsProcessing(true);
+    setAiResponse('Thinking...');
 
-    const canvas = document.createElement('canvas');
-    canvas.width = videoRef.current.videoWidth;
-    canvas.height = videoRef.current.videoHeight;
-    const context = canvas.getContext('2d');
-    if (context) {
+    let videoFrameDataUri: string | undefined = undefined;
+
+    if (isCameraOn && videoRef.current && videoRef.current.srcObject) {
+      const canvas = document.createElement('canvas');
+      canvas.width = videoRef.current.videoWidth;
+      canvas.height = videoRef.current.videoHeight;
+      const context = canvas.getContext('2d');
+      if (context) {
         context.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
-        const videoFrameDataUri = canvas.toDataURL('image/jpeg');
-
-        try {
-            const result = await liveInteraction({
-                audioDataUri,
-                videoFrameDataUri,
-                fullTranscript: transcript, 
-                language: 'en', // Placeholder
-            });
-            setAiResponse(result.response);
-            // In a real app, you'd get the transcribed text back and append it
-            // For now, we'll just log the AI response.
-            setTranscript(prev => `${prev}\nAI: ${result.response}`);
-        } catch (error) {
-            console.error('Live interaction failed:', error);
-            toast({
-                variant: 'destructive',
-                title: 'Interaction Failed',
-                description: 'Could not get a response from the AI.',
-            });
-        }
+        videoFrameDataUri = canvas.toDataURL('image/jpeg');
+      }
     }
+
+    try {
+      const result = await liveInteraction({
+        audioDataUri,
+        videoFrameDataUri,
+        fullTranscript: transcript,
+        language: 'en', // Placeholder
+      });
+      setAiResponse(result.response);
+      setTranscript((prev) => `${prev}\nAI: ${result.response}`);
+    } catch (error) {
+      console.error('Live interaction failed:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Interaction Failed',
+        description: 'Could not get a response from the AI.',
+      });
+       setAiResponse("I'm sorry, I couldn't get a response. Please try again.");
+    }
+
     setIsProcessing(false);
   };
 
   const { isRecording, startRecording, stopRecording } = useVoiceRecorder({
-    onRecordingComplete: (audioDataUri: string) => {
-      // Now we pass the actual audio data to be processed
-      handleUserSpeech(audioDataUri);
-    },
+    onRecordingComplete: handleUserSpeech,
     onError: (error) => {
       toast({
         variant: 'destructive',
@@ -100,43 +94,61 @@ export default function LivePage() {
     },
   });
 
-  useEffect(() => {
-    const getCameraPermission = async () => {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-        setHasCameraPermission(true);
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-        }
-      } catch (error) {
-        console.error('Error accessing camera:', error);
-        setHasCameraPermission(false);
-        toast({
-          variant: 'destructive',
-          title: 'Camera Access Denied',
-          description:
-            'Please enable camera permissions in your browser settings to use this feature.',
-        });
-      }
-    };
-    getCameraPermission();
-
-    return () => {
-        if (videoRef.current && videoRef.current.srcObject) {
-            (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
-        }
+  const stopCamera = useCallback(() => {
+    if (videoRef.current && videoRef.current.srcObject) {
+      (videoRef.current.srcObject as MediaStream)
+        .getTracks()
+        .forEach((track) => track.stop());
+      videoRef.current.srcObject = null;
     }
   }, []);
 
-  const toggleCamera = () => {
-    if (videoRef.current && videoRef.current.srcObject) {
-      const stream = videoRef.current.srcObject as MediaStream;
-      stream.getVideoTracks().forEach(track => {
-        track.enabled = !isCameraOn;
+
+  const getCameraPermission = async () => {
+      if (!('mediaDevices' in navigator && 'getUserMedia' in navigator.mediaDevices)) {
+           toast({
+                variant: 'destructive',
+                title: 'Camera Not Supported',
+                description: 'Your browser does not support camera access.',
+            });
+            return;
+      }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      setHasCameraPermission(true);
+      setIsCameraOn(true);
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+    } catch (error) {
+      console.error('Error accessing camera:', error);
+      setHasCameraPermission(false);
+      setIsCameraOn(false);
+      toast({
+        variant: 'destructive',
+        title: 'Camera Access Denied',
+        description:
+          'Please enable camera permissions in your browser settings to use this feature.',
       });
-      setIsCameraOn(!isCameraOn);
     }
   };
+
+  const toggleCamera = () => {
+    if (isCameraOn) {
+      stopCamera();
+      setIsCameraOn(false);
+    } else {
+      getCameraPermission();
+    }
+  };
+  
+    useEffect(() => {
+    // Cleanup camera on component unmount
+    return () => {
+      stopCamera();
+    };
+  }, [stopCamera]);
+
 
   return (
     <div className="relative flex h-screen w-full flex-col items-center justify-center bg-background">
@@ -154,27 +166,22 @@ export default function LivePage() {
         </div>
       </header>
 
-      <Card className="w-full max-w-4xl h-auto aspect-video overflow-hidden shadow-2xl">
-        <CardContent className="p-0 relative w-full h-full">
-          <video
-            ref={videoRef}
-            className="w-full h-full object-cover"
-            autoPlay
-            muted
-            playsInline
-          />
-          {!hasCameraPermission && (
-            <div className="absolute inset-0 bg-black/80 flex items-center justify-center">
-              <Alert variant="destructive" className="max-w-md">
-                <AlertTriangle className="h-4 w-4" />
-                <AlertTitle>Camera Access Required</AlertTitle>
-                <AlertDescription>
-                  Please allow camera access in your browser to use this
-                  feature.
-                </AlertDescription>
-              </Alert>
-            </div>
-          )}
+      <Card className="w-full max-w-4xl h-auto aspect-video overflow-hidden shadow-2xl bg-muted">
+        <CardContent className="p-0 relative w-full h-full flex items-center justify-center">
+            {isCameraOn ? (
+                 <video
+                    ref={videoRef}
+                    className="w-full h-full object-cover"
+                    autoPlay
+                    muted
+                    playsInline
+                />
+            ) : (
+                 <div className="flex flex-col items-center justify-center text-muted-foreground">
+                    <User className="w-24 h-24" />
+                    <p className="mt-4 text-lg">Camera is off</p>
+                </div>
+            )}
         </CardContent>
       </Card>
 
@@ -188,10 +195,9 @@ export default function LivePage() {
         <div className="flex items-center gap-4">
           <Button
             size="icon"
-            variant={isCameraOn ? 'secondary' : 'destructive'}
+            variant={isCameraOn ? 'secondary' : 'outline'}
             onClick={toggleCamera}
             className="rounded-full h-14 w-14"
-            disabled={!hasCameraPermission}
           >
             {isCameraOn ? <Video /> : <VideoOff />}
           </Button>
@@ -200,7 +206,7 @@ export default function LivePage() {
             variant={isRecording ? 'destructive' : 'default'}
             onClick={isRecording ? stopRecording : startRecording}
             className="rounded-full h-20 w-20"
-            disabled={!hasCameraPermission || isProcessing}
+            disabled={isProcessing}
           >
             {isRecording ? <MicOff size={32} /> : <Mic size={32} />}
           </Button>
