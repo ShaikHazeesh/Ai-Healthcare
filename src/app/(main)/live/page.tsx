@@ -54,70 +54,77 @@ export default function LivePage() {
     setIsCameraOn(false);
   }, []);
 
-  const getCameraPermission = useCallback(async (startOnSuccess = false) => {
-      if (!('mediaDevices' in navigator && 'getUserMedia' in navigator.mediaDevices)) {
-           toast({
-                variant: 'destructive',
-                title: 'Camera Not Supported',
-                description: 'Your browser does not support camera access.',
-            });
-            setHasCameraPermission(false);
-            return;
-      }
+  const startCamera = useCallback(async () => {
+    if (!('mediaDevices' in navigator && 'getUserMedia' in navigator.mediaDevices)) {
+      toast({
+           variant: 'destructive',
+           title: 'Camera Not Supported',
+           description: 'Your browser does not support camera access.',
+       });
+       setHasCameraPermission(false);
+       return;
+    }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true }); // Request both
-      streamRef.current = stream;
-      setHasCameraPermission(true);
-      
-      if (startOnSuccess) {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        streamRef.current = stream;
+        setHasCameraPermission(true);
         setIsCameraOn(true);
         if (videoRef.current) {
             videoRef.current.srcObject = stream;
         }
-      } else {
-        // We got permissions, but don't start the camera yet.
-        // We need to stop the tracks immediately because we only wanted to ask for permission.
-         stream.getTracks().forEach((track) => track.stop());
-         streamRef.current = null;
-      }
-
     } catch (error) {
-      console.error('Error accessing media devices:', error);
-      setHasCameraPermission(false);
-      setIsCameraOn(false);
-      stopCamera();
-      toast({
-        variant: 'destructive',
-        title: 'Media Access Denied',
-        description:
-          'Please enable camera and microphone permissions in your browser settings to use this feature.',
-      });
+        console.error('Error accessing camera:', error);
+        setHasCameraPermission(false);
+        setIsCameraOn(false);
+        stopCamera();
+        toast({
+            variant: 'destructive',
+            title: 'Camera Access Denied',
+            description: 'Please enable camera permissions in your browser settings to use this feature.',
+        });
     }
   }, [stopCamera, toast]);
+  
+
+  const requestInitialPermissions = useCallback(async () => {
+      try {
+        // Quietly ask for permissions. We won't use the stream now, but this prompts the user.
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        // Immediately stop the tracks because we only wanted to request permissions.
+        stream.getTracks().forEach(track => track.stop());
+        setHasCameraPermission(true);
+      } catch (error) {
+        console.error("Permission prompt was denied or failed:", error);
+        setHasCameraPermission(false);
+        toast({
+          variant: 'destructive',
+          title: 'Permissions Required',
+          description:
+            'This page requires camera and microphone access. Please enable them in your browser settings.',
+        });
+      }
+  }, [toast]);
 
 
   useEffect(() => {
-    const requestPermissionsOnLoad = async () => {
-        await getCameraPermission(false); // Request permissions without starting the stream
-        const welcomeMessage = "Welcome to your live health assistant! How can I help you today?";
+    const startConversation = async () => {
+        await requestInitialPermissions();
+        const welcomeMessage = "Welcome to your live health assistant! Click the microphone to start speaking.";
         setAiResponse(welcomeMessage);
         setTranscript(`AI: ${welcomeMessage}`);
-        setIsProcessing(true);
+        setIsProcessing(true); // Set loading state while TTS generates
         try {
             const audioResult = await generateAudio({ text: welcomeMessage });
             setAudioDataUri(audioResult.audioDataUri);
         } catch (error) {
             console.error("Failed to generate initial greeting audio", error);
-            toast({
-                variant: 'destructive',
-                title: 'Live Assistant Error',
-                description: 'Could not generate welcome message audio. This may be due to API rate limits.',
-            });
+            // Don't show a toast for this, as it might be a rate limit issue.
+            // The text will still appear.
         } finally {
             setIsProcessing(false);
         }
     };
-    requestPermissionsOnLoad();
+    startConversation();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -197,7 +204,7 @@ export default function LivePage() {
     if (isCameraOn) {
       stopCamera();
     } else {
-      getCameraPermission(true);
+      startCamera();
     }
   };
   
@@ -230,16 +237,16 @@ export default function LivePage() {
               ref={videoRef}
               className={cn(
                 "w-full h-full object-cover",
-                isCameraOn && hasCameraPermission ? 'visible' : 'invisible'
+                isCameraOn ? 'visible' : 'invisible'
                 )}
               autoPlay
               muted
               playsInline
             />
-            {(!isCameraOn || hasCameraPermission === null || hasCameraPermission === false) && (
+            {!isCameraOn && (
               <div className="absolute flex flex-col items-center justify-center text-muted-foreground">
                   <User className="w-24 h-24" />
-                  <p className="mt-4 text-lg">Camera is off</p>
+                  <p className="mt-4 text-lg">Camera is a privacy feature. Click the video icon to turn it on.</p>
               </div>
             )}
              {hasCameraPermission === false && (
@@ -267,6 +274,7 @@ export default function LivePage() {
             variant={isCameraOn ? 'secondary' : 'outline'}
             onClick={toggleCamera}
             className="rounded-full h-14 w-14"
+            aria-label={isCameraOn ? 'Turn camera off' : 'Turn camera on'}
           >
             {isCameraOn ? <Video /> : <VideoOff />}
           </Button>
@@ -276,11 +284,13 @@ export default function LivePage() {
             onClick={isRecording ? stopRecording : startRecording}
             className="rounded-full h-20 w-20"
             disabled={isProcessing}
+            aria-label={isRecording ? 'Stop recording' : 'Start recording'}
           >
             {isRecording ? <MicOff size={32} /> : <Mic size={32} />}
           </Button>
           <div className="w-14" />
         </div>
+        <p className="text-xs text-muted-foreground">For your privacy, camera and microphone are off by default.</p>
       </footer>
       {audioDataUri && <audio ref={audioRef} src={audioDataUri} autoPlay />}
     </div>
