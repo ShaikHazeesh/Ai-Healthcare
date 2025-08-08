@@ -2,39 +2,20 @@
 
 import {
   HeartPulse,
-  LayoutDashboard,
-  MessageCircle,
   PanelLeft,
-  Radio,
-  Scan,
-  Settings,
-  Upload,
-  Users,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { cn } from '@/lib/utils';
 import { LanguageSelector } from '@/components/settings/language-selector';
 import { ThemeToggle } from '@/components/theme-toggle';
 
 
-const navLinks = [
-  { href: '/chat', icon: MessageCircle, label: 'Chat' },
-  { href: '/live', icon: Radio, label: 'Live' },
-  { href: '/comparison', icon: Users, label: 'Comparison' },
-  { href: '/uploads', icon: Upload, label: 'Uploads' },
-  { href: '/scans', icon: Scan, label: 'Scans' },
-  { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-  { href: '/settings', icon: Settings, label: 'Settings' },
-];
-
 export function MainHeader() {
   const pathname = usePathname();
   
-  // Do not render the header on the live page
   if (pathname === '/live') {
     return null;
   }
@@ -57,19 +38,13 @@ export function MainHeader() {
               <HeartPulse className="h-5 w-5 transition-all group-hover:scale-110" />
               <span className="sr-only">HealthAI Assistant</span>
             </Link>
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={cn(
-                  'flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground',
-                  pathname === link.href && 'text-foreground'
-                )}
-              >
-                <link.icon className="h-5 w-5" />
-                {link.label}
-              </Link>
-            ))}
+             <Link href="/dashboard" className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">Dashboard</Link>
+             <Link href="/live" className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">Live</Link>
+             <Link href="/comparison" className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">Comparison</Link>
+             <Link href="/uploads" className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">Uploads</Link>
+             <Link href="/scans" className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">Scans</Link>
+             <Link href="/chat" className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">Chat</Link>
+             <Link href="/settings" className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">Settings</Link>
           </nav>
         </SheetContent>
       </Sheet>

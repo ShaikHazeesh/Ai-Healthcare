@@ -2,14 +2,12 @@
 import { ChatView } from '@/components/chat/chat-view';
 import { useState, useEffect } from 'react';
 import type { Chat } from '@/lib/types';
-import { LanguageSelector } from '@/components/settings/language-selector';
-import { ThemeToggle } from '@/components/theme-toggle';
+
 
 export default function ChatPage() {
   const [chats, setChats] = useState<Chat[]>([]);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
 
-  // Load chats from localStorage on initial render
   useEffect(() => {
     try {
       const savedChats = localStorage.getItem('chatHistoryV2');
@@ -26,10 +24,11 @@ export default function ChatPage() {
     }
   }, [activeChatId]);
 
-  // This effect will run when the chats state changes, and update localStorage
   useEffect(() => {
     if (chats.length > 0) {
       localStorage.setItem('chatHistoryV2', JSON.stringify(chats));
+    } else {
+      localStorage.removeItem('chatHistoryV2');
     }
   }, [chats]);
   
@@ -53,11 +52,7 @@ export default function ChatPage() {
   const handleDeleteChat = (chatId: string) => {
     const updatedChats = chats.filter(chat => chat.id !== chatId);
     setChats(updatedChats);
-    if (updatedChats.length === 0) {
-      localStorage.removeItem('chatHistoryV2');
-    } else {
-      localStorage.setItem('chatHistoryV2', JSON.stringify(updatedChats));
-    }
+
     if (activeChatId === chatId) {
         setActiveChatId(updatedChats.length > 0 ? updatedChats[0].id : null);
     }
@@ -70,25 +65,26 @@ export default function ChatPage() {
     setChats(updatedChats);
   }
 
+  // Effect to handle creating a new chat if none exist
+  useEffect(() => {
+    if (chats.length === 0) {
+      handleNewChat();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chats.length]);
+
   return (
-    <>
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
-        <div className="relative ml-auto flex flex-1 items-center justify-end gap-4 md:grow-0">
-            {/* These were moved from the main header to here */}
-        </div>
-      </header>
-      <main className="flex-1 overflow-y-auto">
+    <div className="h-full w-full">
         {activeChat ? (
-          <ChatView key={activeChat.id} chat={activeChat} onSave={handleSaveChat} />
+            <ChatView key={activeChat.id} chat={activeChat} onSave={handleSaveChat} />
         ) : (
-           <div className="flex flex-col items-center justify-center h-full">
+            <div className="flex flex-col items-center justify-center h-full">
                 <div className="text-center">
                     <h2 className="text-2xl font-bold">Start a new conversation</h2>
                     <p className="text-muted-foreground">Click the "New Chat" button to begin.</p>
                 </div>
             </div>
         )}
-      </main>
-    </>
+    </div>
   );
 }

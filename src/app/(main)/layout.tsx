@@ -4,6 +4,7 @@ import { MainSidebar } from '@/components/main-sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useState, useEffect } from 'react';
 import type { Chat } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 
 export default function AppLayout({
@@ -13,6 +14,7 @@ export default function AppLayout({
 }) {
   const [chats, setChats] = useState<Chat[]>([]);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   useEffect(() => {
     try {
@@ -31,10 +33,10 @@ export default function AppLayout({
   }, [activeChatId]);
 
   useEffect(() => {
-    // Persist chats to localStorage whenever they change.
-    // Do not save empty chats array to allow for a clean initial state.
     if(chats.length > 0) {
         localStorage.setItem('chatHistoryV2', JSON.stringify(chats));
+    } else {
+        localStorage.removeItem('chatHistoryV2');
     }
   }, [chats]);
 
@@ -58,7 +60,6 @@ export default function AppLayout({
     const updatedChats = chats.filter((chat) => chat.id !== chatId);
     setChats(updatedChats);
 
-    // If all chats are deleted, remove the item from local storage
     if (updatedChats.length === 0) {
         localStorage.removeItem('chatHistoryV2');
     }
@@ -67,6 +68,13 @@ export default function AppLayout({
       setActiveChatId(updatedChats.length > 0 ? updatedChats[0].id : null);
     }
   };
+
+  const handleSaveChat = (updatedChat: Chat) => {
+    const updatedChats = chats.map(chat => chat.id === updatedChat.id ? updatedChat : chat);
+    setChats(updatedChats);
+  }
+  
+  const activeChat = chats.find(c => c.id === activeChatId);
 
   return (
     <TooltipProvider>
@@ -77,10 +85,12 @@ export default function AppLayout({
             onSelectChat={handleSelectChat}
             onNewChat={handleNewChat}
             onDeleteChat={handleDeleteChat}
+            isCollapsed={isSidebarCollapsed}
+            onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         />
-        <div className="flex flex-1 flex-col sm:gap-4 sm:py-4 sm:pl-14">
+        <div className={cn("flex flex-1 flex-col transition-all duration-300", isSidebarCollapsed ? "sm:pl-16" : "sm:pl-72")}>
           <MainHeader />
-          <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8">
+           <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8">
             {children}
           </main>
         </div>
