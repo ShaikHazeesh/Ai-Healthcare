@@ -76,22 +76,19 @@ export default function LivePage() {
         console.error('Error accessing camera:', error);
         setHasCameraPermission(false);
         setIsCameraOn(false);
-        stopCamera();
         toast({
             variant: 'destructive',
             title: 'Camera Access Denied',
             description: 'Please enable camera permissions in your browser settings to use this feature.',
         });
     }
-  }, [stopCamera, toast]);
+  }, [toast]);
   
 
   const requestInitialPermissions = useCallback(async () => {
       try {
-        // Quietly ask for permissions. We won't use the stream now, but this prompts the user.
         const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        // Immediately stop the tracks because we only wanted to request permissions.
-        stream.getTracks().forEach(track => track.stop());
+        stream.getTracks().forEach(track => track.stop()); // Immediately stop tracks
         setHasCameraPermission(true);
       } catch (error) {
         console.error("Permission prompt was denied or failed:", error);
@@ -112,19 +109,21 @@ export default function LivePage() {
         const welcomeMessage = "Welcome to your live health assistant! Click the microphone to start speaking.";
         setAiResponse(welcomeMessage);
         setTranscript(`AI: ${welcomeMessage}`);
-        setIsProcessing(true); // Set loading state while TTS generates
+        setIsProcessing(true);
         try {
             const audioResult = await generateAudio({ text: welcomeMessage });
             setAudioDataUri(audioResult.audioDataUri);
         } catch (error) {
             console.error("Failed to generate initial greeting audio", error);
-            // Don't show a toast for this, as it might be a rate limit issue.
-            // The text will still appear.
         } finally {
             setIsProcessing(false);
         }
     };
     startConversation();
+    
+    return () => {
+      stopCamera();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -207,13 +206,6 @@ export default function LivePage() {
       startCamera();
     }
   };
-  
-    useEffect(() => {
-    // Cleanup camera on component unmount
-    return () => {
-      stopCamera();
-    };
-  }, [stopCamera]);
 
 
   return (
