@@ -283,7 +283,7 @@ export function ChatView({ chat, onSave }: ChatViewProps) {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask anything..."
-                className="min-h-[4rem] resize-none pr-32 py-3 bg-secondary rounded-full border-border shadow-sm"
+                className="min-h-[48px] resize-none pr-28 py-2 bg-secondary rounded-full border-border shadow-sm"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     handleSendMessage(e);
@@ -291,13 +291,14 @@ export function ChatView({ chat, onSave }: ChatViewProps) {
                 }}
                 disabled={isLoading || isRecording}
               />
-              <div className="absolute right-3 top-1/2 -translate-y-1/2 flex gap-1">
+              <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-2">
                 <Button
                   type="button"
                   size="icon"
                   variant="ghost"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isLoading || isRecording}
+                  className="h-8 w-8"
                 >
                   <Paperclip className="h-5 w-5" />
                 </Button>
@@ -308,10 +309,11 @@ export function ChatView({ chat, onSave }: ChatViewProps) {
                   variant={isRecording ? 'destructive' : 'ghost'}
                   onClick={isRecording ? stopRecording : startRecording}
                   disabled={isLoading}
+                  className="h-8 w-8"
                 >
                   {isRecording ? <MicOff className="h-5 w-5 animate-pulse" /> : <Mic className="h-5 w-5" />}
                 </Button>
-                <Button type="submit" size="icon" disabled={isLoading || isRecording || !input.trim()}>
+                <Button type="submit" size="icon" disabled={isLoading || isRecording || !input.trim()} className="h-8 w-8">
                   <SendHorizontal className="h-5 w-5" />
                 </Button>
               </div>
