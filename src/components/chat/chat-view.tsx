@@ -25,17 +25,16 @@ import {
 import { cn } from '@/lib/utils';
 import { processMedicalQuery, ProcessMedicalQueryOutput } from '@/ai/flows/process-medical-query';
 import { Badge } from '../ui/badge';
+import type { Chat, Message } from '@/lib/types';
 
-type Message = {
-  id: string;
-  role: 'user' | 'assistant' | 'system';
-  content: string;
-  image?: string;
-  analysis?: ProcessMedicalQueryOutput;
-};
 
-export function ChatView() {
-  const [messages, setMessages] = useState<Message[]>([]);
+type ChatViewProps = {
+    chat: Chat;
+    onSave: (chat: Chat) => void;
+}
+
+export function ChatView({ chat, onSave }: ChatViewProps) {
+  const [messages, setMessages] = useState<Message[]>(chat.messages);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isUrgencyAlertOpen, setIsUrgencyAlertOpen] = useState(false);
@@ -43,24 +42,25 @@ export function ChatView() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   
-  // Load messages from localStorage on initial render
   useEffect(() => {
-    try {
-      const savedMessages = localStorage.getItem('chatHistory');
-      if (savedMessages) {
-        setMessages(JSON.parse(savedMessages));
-      }
-    } catch (error) {
-        console.error("Failed to parse chat history from localStorage", error);
-        localStorage.removeItem('chatHistory');
-    }
-  }, []);
+    setMessages(chat.messages);
+  }, [chat]);
 
-  // Save messages to localStorage whenever they change
   useEffect(() => {
-    if (messages.length > 0) {
-        localStorage.setItem('chatHistory', JSON.stringify(messages));
+    if (messages.length > chat.messages.length) {
+      let updatedChat = { ...chat, messages };
+      
+      // Update title for new chats
+      if (chat.messages.length === 0 && messages.length > 1) {
+          const firstUserMessage = messages.find(m => m.role === 'user')?.content;
+          if (firstUserMessage) {
+              const newTitle = firstUserMessage.substring(0, 30) + (firstUserMessage.length > 30 ? '...' : '');
+              updatedChat.title = newTitle;
+          }
+      }
+      onSave(updatedChat);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages]);
 
 
@@ -197,7 +197,7 @@ export function ChatView() {
 
   return (
     <>
-      <div className="flex flex-col h-[calc(100vh-2rem)]">
+      <div className="flex flex-col h-full">
         <div className="flex-1 overflow-hidden">
             {messages.length === 0 && !isLoading ? (
                <div className="flex flex-col items-center justify-center h-full">
@@ -205,7 +205,7 @@ export function ChatView() {
                         <HeartPulse className="w-8 h-8 text-primary" />
                     </div>
                     <h2 className="text-2xl font-bold">How can I help you today?</h2>
-                    <p className="text-muted-foreground">Your conversation history will be saved here.</p>
+                    <p className="text-muted-foreground">Ask me anything or start by uploading a document.</p>
                 </div>
             ) : (
                 <ScrollArea className="h-full" ref={scrollAreaRef}>
@@ -276,7 +276,7 @@ export function ChatView() {
             )}
         </div>
 
-        <div className="p-4 sm:p-6 bg-background/75">
+        <div className="p-4 sm:p-6 bg-background/75 border-t">
           <div className="max-w-4xl mx-auto">
             <form onSubmit={handleSendMessage} className="relative">
               <Textarea

@@ -34,7 +34,7 @@ const navLinks = [
 export function MainHeader() {
   const pathname = usePathname();
 
-  if (pathname === '/chat' || pathname === '/live') {
+  if (pathname === '/live') {
     return null;
   }
 
