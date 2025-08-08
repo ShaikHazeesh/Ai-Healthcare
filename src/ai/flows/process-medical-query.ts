@@ -191,7 +191,6 @@ export async function processMedicalQuery(
   return processMedicalQueryFlow(input);
 }
 
-
 const processMedicalQueryFlow = ai.defineFlow(
   {
     name: 'processMedicalQueryFlow',
@@ -207,20 +206,38 @@ const processMedicalQueryFlow = ai.defineFlow(
       callKimiK2({ query: input.query }),
     ]);
 
-    // Step 2: Call the master prompt with the collected opinions.
-    const { output } = await prompt({
-      query: input.query,
-      model_breakdown: expertOpinions,
-    });
+    // Step 2: Call the master prompt with the collected opinions, with a retry mechanism.
+    let attempts = 0;
+    const maxAttempts = 2;
+    while (attempts < maxAttempts) {
+      try {
+        const { output } = await prompt({
+          query: input.query,
+          model_breakdown: expertOpinions,
+        });
 
-    if (!output) {
-      throw new Error('The master model failed to produce an output.');
+        if (!output) {
+          throw new Error('The master model failed to produce an output.');
+        }
+
+        // Ensure the original model breakdown is part of the final output.
+        return {
+          ...output,
+          model_breakdown: expertOpinions,
+        };
+      } catch (error: any) {
+        attempts++;
+        if (attempts >= maxAttempts || !error.message.includes('503')) {
+          // If it's the last attempt or not a 503 error, rethrow.
+          throw error;
+        }
+        console.warn(`Attempt ${attempts} failed with 503 error. Retrying in 2 seconds...`);
+        await new Promise(resolve => setTimeout(resolve, 2000)); // Wait 2 seconds before retrying
+      }
     }
-    
-    // Ensure the original model breakdown is part of the final output.
-    return {
-      ...output,
-      model_breakdown: expertOpinions,
-    };
+    // This part should be unreachable if maxAttempts > 0
+    throw new Error('Failed to process medical query after multiple attempts.');
   }
 );
+
+    
