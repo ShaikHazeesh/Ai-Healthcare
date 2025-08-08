@@ -17,6 +17,8 @@ import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
+import { LanguageSelector } from '@/components/settings/language-selector';
+import { ThemeToggle } from '@/components/theme-toggle';
 
 
 const navLinks = [
@@ -71,7 +73,10 @@ export function MainHeader() {
           </nav>
         </SheetContent>
       </Sheet>
-      
+      <div className="relative ml-auto flex flex-1 items-center justify-end gap-4 md:grow-0">
+          <LanguageSelector />
+          <ThemeToggle />
+      </div>
     </header>
   );
 }

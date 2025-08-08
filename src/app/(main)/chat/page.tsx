@@ -1,6 +1,6 @@
 'use client';
 import { ChatView } from '@/components/chat/chat-view';
-import { ChatHistorySidebar } from '@/components/chat/chat-history-sidebar';
+import { MainSidebar } from '@/components/main-sidebar';
 import { useState, useEffect } from 'react';
 import type { Chat } from '@/lib/types';
 import { LanguageSelector } from '@/components/settings/language-selector';
@@ -63,7 +63,7 @@ export default function ChatPage() {
 
   return (
     <div className="flex h-screen w-full">
-      <ChatHistorySidebar
+      <MainSidebar
         chats={chats}
         activeChatId={activeChatId}
         onSelectChat={handleSelectChat}
