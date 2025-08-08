@@ -301,7 +301,7 @@ export function ChatView({ chat, onSave }: ChatViewProps) {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask anything..."
-                className="flex-1 resize-none bg-transparent border-0 shadow-none focus-visible:ring-0"
+                className="flex-1 resize-none bg-transparent border-0 shadow-none focus-visible:ring-0 min-h-0 py-3"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     handleSendMessage(e);
