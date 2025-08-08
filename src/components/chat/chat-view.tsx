@@ -25,7 +25,6 @@ import {
 import { cn } from '@/lib/utils';
 import { processMedicalQuery, ProcessMedicalQueryOutput } from '@/ai/flows/process-medical-query';
 import { Badge } from '../ui/badge';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
 
 type Message = {
   id: string;
@@ -192,24 +191,6 @@ export function ChatView() {
           <h4 className="font-semibold text-sm">Explanation</h4>
           <p className="text-sm text-muted-foreground">{analysis.explanation}</p>
         </div>
-        <Accordion type="single" collapsible className="w-full">
-          <AccordionItem value="item-1">
-            <AccordionTrigger className="text-sm">Model Breakdown</AccordionTrigger>
-            <AccordionContent>
-              <ul className="space-y-2">
-                {analysis.model_breakdown.map(model => (
-                  <li key={model.model} className="text-sm p-2 border-l-2">
-                    <div className="flex justify-between items-center">
-                      <span className="font-semibold">{model.model}</span>
-                      <Badge variant="outline">Confidence: {model.confidence}</Badge>
-                    </div>
-                    <p className="text-muted-foreground mt-1">{model.partial_answer}</p>
-                  </li>
-                ))}
-              </ul>
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
       </CardContent>
     </Card>
   );
