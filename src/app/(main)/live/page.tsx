@@ -1,4 +1,3 @@
-
 'use client';
 
 import { liveInteraction } from '@/ai/flows/live-interaction';
@@ -87,12 +86,13 @@ export default function LivePage() {
 
   const requestInitialPermissions = useCallback(async () => {
       try {
+        // Request both permissions. Stream is immediately stopped.
         const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        stream.getTracks().forEach(track => track.stop()); // Immediately stop tracks
+        stream.getTracks().forEach(track => track.stop()); 
         setHasCameraPermission(true);
       } catch (error) {
         console.error("Permission prompt was denied or failed:", error);
-        setHasCameraPermission(false);
+        setHasCameraPermission(false); // Can be null, true, or false
         toast({
           variant: 'destructive',
           title: 'Permissions Required',
@@ -115,12 +115,18 @@ export default function LivePage() {
             setAudioDataUri(audioResult.audioDataUri);
         } catch (error) {
             console.error("Failed to generate initial greeting audio", error);
+             toast({
+              variant: 'destructive',
+              title: 'Audio Generation Failed',
+              description: 'Could not generate welcome message. This could be due to API rate limits.',
+            });
         } finally {
             setIsProcessing(false);
         }
     };
     startConversation();
     
+    // Cleanup function to stop camera when the component unmounts or user navigates away
     return () => {
       stopCamera();
     }
@@ -156,6 +162,7 @@ export default function LivePage() {
         language: language,
       });
 
+      // Once a language is detected, save it for the session
       if (result.detectedLanguage && !language) {
           setLanguage(result.detectedLanguage);
       }
@@ -168,7 +175,7 @@ export default function LivePage() {
 
     } catch (error) {
       console.error('Live interaction failed:', error);
-      const errorMessage = "I'm sorry, I couldn't get a response. Please try again.";
+      const errorMessage = "I'm sorry, an error occurred. Could you please try again?";
       setAiResponse(errorMessage);
        try {
         const audioResult = await generateAudio({ text: errorMessage });
@@ -238,7 +245,7 @@ export default function LivePage() {
             {!isCameraOn && (
               <div className="absolute flex flex-col items-center justify-center text-muted-foreground">
                   <User className="w-24 h-24" />
-                  <p className="mt-4 text-lg">Camera is a privacy feature. Click the video icon to turn it on.</p>
+                  <p className="mt-4 text-lg">Camera is off. Click the video icon to turn it on.</p>
               </div>
             )}
              {hasCameraPermission === false && (

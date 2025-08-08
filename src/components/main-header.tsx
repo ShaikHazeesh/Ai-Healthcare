@@ -14,12 +14,10 @@ import {
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-import { LanguageSelector } from '@/components/settings/language-selector';
-import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
-import { EmergencyButton } from './emergency-button';
+
 
 const navLinks = [
   { href: '/chat', icon: MessageCircle, label: 'Chat' },
@@ -33,8 +31,9 @@ const navLinks = [
 
 export function MainHeader() {
   const pathname = usePathname();
-
-  if (pathname === '/live') {
+  
+  // Do not render the header on the chat and live pages
+  if (pathname === '/chat' || pathname === '/live') {
     return null;
   }
 
@@ -72,10 +71,7 @@ export function MainHeader() {
           </nav>
         </SheetContent>
       </Sheet>
-      <div className="relative ml-auto flex flex-1 items-center justify-end gap-4 md:grow-0">
-        <LanguageSelector />
-        <ThemeToggle />
-      </div>
+      
     </header>
   );
 }

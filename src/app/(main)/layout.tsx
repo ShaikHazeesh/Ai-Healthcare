@@ -1,4 +1,3 @@
-import { MainHeader } from '@/components/main-header';
 import { MainSidebar } from '@/components/main-sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
@@ -9,13 +8,10 @@ export default function AppLayout({
 }) {
   return (
     <TooltipProvider>
-      <div className="flex min-h-screen w-full flex-col bg-muted/5">
+      <div className="flex min-h-screen w-full bg-muted/5">
         <MainSidebar />
-        <div className="flex flex-col sm:pl-14">
-          <MainHeader />
-          <main className="flex-1 items-start md:gap-8">
-            {children}
-          </main>
+        <div className="flex flex-col sm:pl-14 flex-1">
+          {children}
         </div>
       </div>
     </TooltipProvider>

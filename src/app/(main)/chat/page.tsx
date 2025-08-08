@@ -3,6 +3,8 @@ import { ChatView } from '@/components/chat/chat-view';
 import { ChatHistorySidebar } from '@/components/chat/chat-history-sidebar';
 import { useState, useEffect } from 'react';
 import type { Chat } from '@/lib/types';
+import { LanguageSelector } from '@/components/settings/language-selector';
+import { ThemeToggle } from '@/components/theme-toggle';
 
 export default function ChatPage() {
   const [chats, setChats] = useState<Chat[]>([]);
@@ -60,7 +62,7 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-5rem)]">
+    <div className="flex h-screen w-full">
       <ChatHistorySidebar
         chats={chats}
         activeChatId={activeChatId}
@@ -68,7 +70,14 @@ export default function ChatPage() {
         onNewChat={handleNewChat}
         onDeleteChat={handleDeleteChat}
       />
-      <div className="flex-1 h-full">
+      <div className="flex-1 flex flex-col h-screen">
+       <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+        <div className="relative ml-auto flex flex-1 items-center justify-end gap-4 md:grow-0">
+          <LanguageSelector />
+          <ThemeToggle />
+        </div>
+      </header>
+      <main className="flex-1 overflow-y-auto">
         {activeChat ? (
           <ChatView key={activeChat.id} chat={activeChat} onSave={handleSaveChat} />
         ) : (
@@ -79,6 +88,7 @@ export default function ChatPage() {
                 </div>
             </div>
         )}
+      </main>
       </div>
     </div>
   );
