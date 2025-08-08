@@ -286,10 +286,10 @@ export function ChatView({ chat, onSave }: ChatViewProps) {
                 type="button"
                 size="icon"
                 variant="ghost"
-                className="h-9 w-9 ml-2"
+                className="h-8 w-8 ml-2"
                 onClick={() => fileInputRef.current?.click()}
               >
-                <Plus className="h-5 w-5" />
+                <Plus className="h-4 w-4" />
               </Button>
               <input
                 type="file"
@@ -301,7 +301,7 @@ export function ChatView({ chat, onSave }: ChatViewProps) {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask anything..."
-                className="flex-1 resize-none bg-transparent border-0 shadow-none focus-visible:ring-0 min-h-0 py-2 text-base"
+                className="flex-1 resize-none bg-transparent border-0 shadow-none focus-visible:ring-0 min-h-0 text-base"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     handleSendMessage(e);
@@ -309,25 +309,25 @@ export function ChatView({ chat, onSave }: ChatViewProps) {
                 }}
                 disabled={isLoading || isRecording}
               />
-              <div className="flex items-center mr-2 gap-1">
+              <div className="flex items-center mr-2">
                 <Button
                   type="button"
                   size="icon"
                   variant={isRecording ? 'destructive' : 'ghost'}
                   onClick={isRecording ? stopRecording : startRecording}
                   disabled={isLoading}
-                  className="h-9 w-9"
+                  className="h-8 w-8"
                 >
-                  <Mic className={cn("h-5 w-5", isRecording && "hidden")} />
-                  <MicOff className={cn("h-5 w-5", !isRecording && "hidden")} />
+                  <Mic className={cn("h-4 w-4", isRecording && "hidden")} />
+                  <MicOff className={cn("h-4 w-4", !isRecording && "hidden")} />
                 </Button>
                 <Button
                   type="submit"
                   size="icon"
                   disabled={isLoading || isRecording || !input.trim()}
-                  className="h-9 w-9"
+                  className="h-8 w-8"
                 >
-                  <AudioLines className="h-5 w-5" />
+                  <AudioLines className="h-4 w-4" />
                 </Button>
               </div>
             </form>
@@ -355,5 +355,3 @@ export function ChatView({ chat, onSave }: ChatViewProps) {
     </>
   );
 }
-
-    
