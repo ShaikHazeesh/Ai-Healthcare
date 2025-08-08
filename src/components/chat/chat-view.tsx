@@ -1,6 +1,6 @@
 'use client';
 
-import { Paperclip, SendHorizontal, Mic, MicOff, AlertTriangle, HeartPulse, Copy } from 'lucide-react';
+import { Paperclip, SendHorizontal, Mic, MicOff, AlertTriangle, HeartPulse, Copy, Plus, AudioLines } from 'lucide-react';
 import React, { useRef, useState, useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -278,12 +278,30 @@ export function ChatView({ chat, onSave }: ChatViewProps) {
 
         <div className="p-4 sm:p-6 border-t">
           <div className="max-w-4xl mx-auto">
-            <form onSubmit={handleSendMessage} className="relative">
+             <form
+              onSubmit={handleSendMessage}
+              className="relative flex items-center w-full bg-secondary rounded-full"
+            >
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="h-10 w-10 ml-2"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Plus className="h-5 w-5" />
+              </Button>
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileChange}
+                className="hidden"
+              />
               <Textarea
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask anything..."
-                className="min-h-[48px] resize-none pr-28 py-2 bg-secondary rounded-full border-border shadow-sm"
+                className="flex-1 resize-none bg-transparent border-0 shadow-none focus-visible:ring-0 py-3"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     handleSendMessage(e);
@@ -291,30 +309,24 @@ export function ChatView({ chat, onSave }: ChatViewProps) {
                 }}
                 disabled={isLoading || isRecording}
               />
-              <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-2">
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={isLoading || isRecording}
-                  className="h-8 w-8"
-                >
-                  <Paperclip className="h-5 w-5" />
-                </Button>
-                <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
+              <div className="flex items-center gap-1 mr-2">
                 <Button
                   type="button"
                   size="icon"
                   variant={isRecording ? 'destructive' : 'ghost'}
                   onClick={isRecording ? stopRecording : startRecording}
                   disabled={isLoading}
-                  className="h-8 w-8"
+                  className="h-10 w-10"
                 >
-                  {isRecording ? <MicOff className="h-5 w-5 animate-pulse" /> : <Mic className="h-5 w-5" />}
+                  {isRecording ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
                 </Button>
-                <Button type="submit" size="icon" disabled={isLoading || isRecording || !input.trim()} className="h-8 w-8">
-                  <SendHorizontal className="h-5 w-5" />
+                <Button
+                  type="submit"
+                  size="icon"
+                  disabled={isLoading || isRecording || !input.trim()}
+                  className="h-10 w-10"
+                >
+                  <AudioLines className="h-5 w-5" />
                 </Button>
               </div>
             </form>
