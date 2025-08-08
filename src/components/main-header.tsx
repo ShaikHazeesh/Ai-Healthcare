@@ -34,8 +34,8 @@ const navLinks = [
 export function MainHeader() {
   const pathname = usePathname();
   
-  // Do not render the header on the chat and live pages
-  if (pathname === '/chat' || pathname === '/live') {
+  // Do not render the header on the live page
+  if (pathname === '/live') {
     return null;
   }
 

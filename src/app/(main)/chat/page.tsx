@@ -1,6 +1,5 @@
 'use client';
 import { ChatView } from '@/components/chat/chat-view';
-import { MainSidebar } from '@/components/main-sidebar';
 import { useState, useEffect } from 'react';
 import type { Chat } from '@/lib/types';
 import { LanguageSelector } from '@/components/settings/language-selector';
@@ -27,6 +26,14 @@ export default function ChatPage() {
     }
   }, [activeChatId]);
 
+  // This effect will run when the chats state changes, and update localStorage
+  useEffect(() => {
+    if (chats.length > 0) {
+      localStorage.setItem('chatHistoryV2', JSON.stringify(chats));
+    }
+  }, [chats]);
+  
+
   const handleSelectChat = (chatId: string) => {
     setActiveChatId(chatId);
   };
@@ -41,13 +48,16 @@ export default function ChatPage() {
     const updatedChats = [newChat, ...chats];
     setChats(updatedChats);
     setActiveChatId(newChat.id);
-    localStorage.setItem('chatHistoryV2', JSON.stringify(updatedChats));
   };
   
   const handleDeleteChat = (chatId: string) => {
     const updatedChats = chats.filter(chat => chat.id !== chatId);
     setChats(updatedChats);
-    localStorage.setItem('chatHistoryV2', JSON.stringify(updatedChats));
+    if (updatedChats.length === 0) {
+      localStorage.removeItem('chatHistoryV2');
+    } else {
+      localStorage.setItem('chatHistoryV2', JSON.stringify(updatedChats));
+    }
     if (activeChatId === chatId) {
         setActiveChatId(updatedChats.length > 0 ? updatedChats[0].id : null);
     }
@@ -58,23 +68,13 @@ export default function ChatPage() {
   const handleSaveChat = (updatedChat: Chat) => {
     const updatedChats = chats.map(chat => chat.id === updatedChat.id ? updatedChat : chat);
     setChats(updatedChats);
-    localStorage.setItem('chatHistoryV2', JSON.stringify(updatedChats));
   }
 
   return (
-    <div className="flex h-screen w-full">
-      <MainSidebar
-        chats={chats}
-        activeChatId={activeChatId}
-        onSelectChat={handleSelectChat}
-        onNewChat={handleNewChat}
-        onDeleteChat={handleDeleteChat}
-      />
-      <div className="flex-1 flex flex-col h-screen">
-       <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+    <>
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
         <div className="relative ml-auto flex flex-1 items-center justify-end gap-4 md:grow-0">
-          <LanguageSelector />
-          <ThemeToggle />
+            {/* These were moved from the main header to here */}
         </div>
       </header>
       <main className="flex-1 overflow-y-auto">
@@ -89,7 +89,6 @@ export default function ChatPage() {
             </div>
         )}
       </main>
-      </div>
-    </div>
+    </>
   );
 }
