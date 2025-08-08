@@ -286,7 +286,7 @@ export function ChatView({ chat, onSave }: ChatViewProps) {
                 type="button"
                 size="icon"
                 variant="ghost"
-                className="h-9 w-9 ml-2"
+                className="h-8 w-8 ml-3"
                 onClick={() => fileInputRef.current?.click()}
               >
                 <Plus className="h-5 w-5" />
@@ -301,7 +301,7 @@ export function ChatView({ chat, onSave }: ChatViewProps) {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask anything..."
-                className="flex-1 resize-none bg-transparent border-0 shadow-none focus-visible:ring-0 py-2"
+                className="flex-1 resize-none bg-transparent border-0 shadow-none focus-visible:ring-0"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     handleSendMessage(e);
@@ -309,14 +309,14 @@ export function ChatView({ chat, onSave }: ChatViewProps) {
                 }}
                 disabled={isLoading || isRecording}
               />
-              <div className="flex items-center gap-1 mr-2">
+              <div className="flex items-center mr-2">
                 <Button
                   type="button"
                   size="icon"
                   variant={isRecording ? 'destructive' : 'ghost'}
                   onClick={isRecording ? stopRecording : startRecording}
                   disabled={isLoading}
-                  className="h-9 w-9"
+                  className="h-8 w-8"
                 >
                   {isRecording ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
                 </Button>
@@ -324,7 +324,7 @@ export function ChatView({ chat, onSave }: ChatViewProps) {
                   type="submit"
                   size="icon"
                   disabled={isLoading || isRecording || !input.trim()}
-                  className="h-9 w-9"
+                  className="h-8 w-8"
                 >
                   <AudioLines className="h-5 w-5" />
                 </Button>
@@ -354,5 +354,3 @@ export function ChatView({ chat, onSave }: ChatViewProps) {
     </>
   );
 }
-
-    
