@@ -1,6 +1,6 @@
 'use client';
 
-import { Paperclip, SendHorizontal, Mic, MicOff, AlertTriangle, HeartPulse } from 'lucide-react';
+import { Paperclip, SendHorizontal, Mic, MicOff, AlertTriangle, HeartPulse, Copy } from 'lucide-react';
 import React, { useRef, useState, useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -43,6 +43,27 @@ export function ChatView() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
+  
+  // Load messages from localStorage on initial render
+  useEffect(() => {
+    try {
+      const savedMessages = localStorage.getItem('chatHistory');
+      if (savedMessages) {
+        setMessages(JSON.parse(savedMessages));
+      }
+    } catch (error) {
+        console.error("Failed to parse chat history from localStorage", error);
+        localStorage.removeItem('chatHistory');
+    }
+  }, []);
+
+  // Save messages to localStorage whenever they change
+  useEffect(() => {
+    if (messages.length > 0) {
+        localStorage.setItem('chatHistory', JSON.stringify(messages));
+    }
+  }, [messages]);
+
 
   const handleVoiceRecordingComplete = async (audioDataUri: string) => {
     setIsLoading(true);
@@ -147,6 +168,14 @@ export function ChatView() {
     }
   }, [messages]);
 
+  const handleCopyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({
+        title: 'Copied to Clipboard!',
+        description: 'The AI response has been copied.',
+    });
+  }
+
   const renderAnalysis = (analysis: ProcessMedicalQueryOutput) => (
     <Card className="mt-4 bg-muted/50 border-primary/20">
       <CardHeader className="p-4">
@@ -195,6 +224,7 @@ export function ChatView() {
                         <HeartPulse className="w-8 h-8 text-primary" />
                     </div>
                     <h2 className="text-2xl font-bold">How can I help you today?</h2>
+                    <p className="text-muted-foreground">Your conversation history will be saved here.</p>
                 </div>
             ) : (
                 <ScrollArea className="h-full" ref={scrollAreaRef}>
@@ -203,7 +233,7 @@ export function ChatView() {
                         <div
                         key={message.id}
                         className={cn(
-                            'flex items-start gap-4',
+                            'flex items-start gap-4 group',
                             message.role === 'user' ? 'justify-end' : '',
                             message.role === 'system' ? 'justify-center' : ''
                         )}
@@ -215,7 +245,7 @@ export function ChatView() {
                         )}
                         <div
                             className={cn(
-                            'max-w-2xl rounded-lg px-4 py-3',
+                            'max-w-2xl rounded-lg px-4 py-3 relative',
                             message.role === 'user' && 'bg-primary text-primary-foreground',
                             message.role === 'assistant' && 'bg-secondary',
                             message.role === 'system' &&
@@ -231,6 +261,16 @@ export function ChatView() {
                             />
                             )}
                             {message.analysis && renderAnalysis(message.analysis)}
+                            {message.role === 'assistant' && (
+                                <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="absolute -top-2 -right-2 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                                    onClick={() => handleCopyToClipboard(message.content)}
+                                >
+                                    <Copy className="h-4 w-4" />
+                                </Button>
+                            )}
                         </div>
                         {message.role === 'user' && (
                             <Avatar className="h-8 w-8 border">

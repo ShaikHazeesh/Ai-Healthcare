@@ -4,6 +4,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function SettingsPage() {
   return (
@@ -16,7 +17,7 @@ export default function SettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle>Profile</CardTitle>
-          <CardDescription>Update your personal information.</CardDescription>
+          <CardDescription>This is how others will see you on the site.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
             <div className="space-y-2">
@@ -36,11 +37,17 @@ export default function SettingsPage() {
             <CardTitle>Preferences</CardTitle>
             <CardDescription>Customize your HealthAI experience.</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-6">
              <div className="space-y-2">
                 <Label>Language</Label>
                 <p className="text-sm text-muted-foreground">Choose the language for AI responses and interface text.</p>
                 <LanguageSelector />
+            </div>
+            <Separator />
+             <div className="space-y-2">
+                <Label>Theme</Label>
+                 <p className="text-sm text-muted-foreground">Choose the appearance of the application.</p>
+                <ThemeToggle />
             </div>
             <Separator />
             <div className="space-y-2">
