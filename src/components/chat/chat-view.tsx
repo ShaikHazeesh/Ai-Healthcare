@@ -276,14 +276,14 @@ export function ChatView({ chat, onSave }: ChatViewProps) {
             )}
         </div>
 
-        <div className="p-4 sm:p-6 bg-background/75 border-t">
+        <div className="p-4 sm:p-6 border-t">
           <div className="max-w-4xl mx-auto">
             <form onSubmit={handleSendMessage} className="relative">
               <Textarea
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask anything..."
-                className="min-h-[4rem] resize-none pr-32 bg-secondary rounded-full border-border shadow-sm"
+                className="min-h-[4rem] resize-none pr-32 py-3 bg-secondary rounded-full border-border shadow-sm"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     handleSendMessage(e);
